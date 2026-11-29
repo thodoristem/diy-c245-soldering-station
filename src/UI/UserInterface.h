@@ -13,17 +13,15 @@ public:
     {
         DASHBOARD,
         MENU,
-        PAGE_GENERAL_SETTINGS,
+        PAGE_GENERAL,
         PAGE_PID,
         PAGE_OPAMP,
         PAGE_CAL_POINTS,
-        PAGE_RESET
+        PAGE_EXIT
     };
 
     enum SelectLevel : uint8_t
     {
-        HOME,
-        PAGE_SELECT,
         OPTION_SELECT,
         OPTION_EDIT
     };
@@ -35,7 +33,7 @@ private:
     unsigned long lcdStartMS;
     unsigned long lcdEndMS;
 
-    SelectLevel selectedLevel = HOME;
+    SelectLevel selectedLevel = OPTION_SELECT;
     View selectedView = DASHBOARD;
 
     bool viewInit = false;
@@ -70,14 +68,14 @@ public:
     void incOptionOffset(uint8_t limit);
 
     void showIntroMsg();
-    void showSaveMsg();
+    void showMsg(String msg);
     void showDashboard();
-    void showMenu();
+    void showSettingsMenu();
     void showGeneralSettingsPage();
-    void showCalPointsPage();
-    void showPIDPage();
-    void showOpAmpPage();
-    void showResetPage();
+    void showCalPointsSettingsPage();
+    void showPIDSettingsPage();
+    void showOpAmpSettingsPage();
+    void showExitSettingsPage();
 };
 
 #endif
