@@ -388,8 +388,6 @@ float Iron::getTargetTempPreset(uint8_t preset)
         return this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::TEMP_PRESET_2_SET).value;
     case 2:
         return this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::TEMP_PRESET_3_SET).value;
-    case 3:
-        return this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::TEMP_PRESET_4_SET).value;
     default:
         return this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::INITIAL_TEMP_SET).value;
     }
@@ -651,11 +649,11 @@ Iron::Setting Iron::getSetting(Iron::SettingType type, uint8_t key)
 {
     switch (type)
     {
-    case GENERAL_SETTINGS:
+    case SettingType::GENERAL_SETTINGS:
         return this->configuration.generalSettings[key];
-    case PID_SETTINGS:
+    case SettingType::PID_SETTINGS:
         return this->configuration.pidSettings[key];
-    case OPAMP_SETTINGS:
+    case SettingType::OPAMP_SETTINGS:
         return this->configuration.opAmpSettings[key];
     default:
         return this->configuration.generalSettings[key];
@@ -668,13 +666,13 @@ void Iron::setSetting(Iron::SettingType type, uint8_t key, float value)
 
     switch (type)
     {
-    case GENERAL_SETTINGS:
+    case SettingType::GENERAL_SETTINGS:
         this->configuration.generalSettings[key].value = value;
         break;
-    case PID_SETTINGS:
+    case SettingType::PID_SETTINGS:
         this->configuration.pidSettings[key].value = value;
         break;
-    case OPAMP_SETTINGS:
+    case SettingType::OPAMP_SETTINGS:
         this->configuration.opAmpSettings[key].value = value;
         break;
     default:

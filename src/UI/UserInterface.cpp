@@ -21,36 +21,36 @@ void UserInterface::run()
 
     if (this->lcdEndMS - this->lcdStartMS >= LCD_INTERVAL_MS)
     {
+        this->lcdStartMS = this->lcdEndMS;
+
         this->lcd->clearBuffer();
 
         switch (this->selectedView)
         {
-        case DASHBOARD:
+        case View::DASHBOARD:
             this->showDashboard();
             break;
-        case MENU:
+        case View::MENU:
             this->showSettingsMenu();
             break;
-        case PAGE_GENERAL:
+        case View::PAGE_GENERAL:
             this->showGeneralSettingsPage();
             break;
-        case PAGE_PID:
+        case View::PAGE_PID:
             this->showPIDSettingsPage();
             break;
-        case PAGE_OPAMP:
+        case View::PAGE_OPAMP:
             this->showOpAmpSettingsPage();
             break;
-        case PAGE_CAL_POINTS:
+        case View::PAGE_CAL_POINTS:
             this->showCalPointsSettingsPage();
             break;
-        case PAGE_EXIT:
+        case View::PAGE_EXIT:
             this->showExitSettingsPage();
             break;
         }
 
         this->lcd->sendBuffer();
-
-        this->lcdStartMS = millis();
     }
 }
 
@@ -58,29 +58,32 @@ void UserInterface::onPrev()
 {
     switch (this->selectedLevel)
     {
-    case OPTION_EDIT:
+    case SelectLevel::OPTION_EDIT:
         switch (this->selectedView)
         {
-        case DASHBOARD:
+        case View::DASHBOARD:
             switch (this->selectedOption)
             {
-            case 0:
+            case 1:
                 this->iron->decTargetTemp();
+                break;
+            case 2:
+                this->iron->decSetting(Iron::SettingType::GENERAL_SETTINGS, Iron::GeneralSettings::TIP_SET);
                 break;
             default:
                 break;
             }
             break;
-        case PAGE_GENERAL:
+        case View::PAGE_GENERAL:
             this->iron->decSetting(Iron::SettingType::GENERAL_SETTINGS, this->selectedOption - 1);
             break;
-        case PAGE_PID:
+        case View::PAGE_PID:
             this->iron->decSetting(Iron::SettingType::PID_SETTINGS, this->selectedOption - 1);
             break;
-        case PAGE_OPAMP:
+        case View::PAGE_OPAMP:
             this->iron->decSetting(Iron::SettingType::OPAMP_SETTINGS, this->selectedOption - 1);
             break;
-        case PAGE_CAL_POINTS:
+        case View::PAGE_CAL_POINTS:
             this->iron->decTargetTemp(1);
             break;
         default:
@@ -97,29 +100,32 @@ void UserInterface::onNext()
 {
     switch (this->selectedLevel)
     {
-    case OPTION_EDIT:
+    case SelectLevel::OPTION_EDIT:
         switch (this->selectedView)
         {
-        case DASHBOARD:
+        case View::DASHBOARD:
             switch (this->selectedOption)
             {
-            case 0:
+            case 1:
                 this->iron->incTargetTemp();
+                break;
+            case 2:
+                this->iron->incSetting(Iron::SettingType::GENERAL_SETTINGS, Iron::GeneralSettings::TIP_SET);
                 break;
             default:
                 break;
             }
             break;
-        case PAGE_GENERAL:
+        case View::PAGE_GENERAL:
             this->iron->incSetting(Iron::SettingType::GENERAL_SETTINGS, this->selectedOption - 1);
             break;
-        case PAGE_PID:
+        case View::PAGE_PID:
             this->iron->incSetting(Iron::SettingType::PID_SETTINGS, this->selectedOption - 1);
             break;
-        case PAGE_OPAMP:
+        case View::PAGE_OPAMP:
             this->iron->incSetting(Iron::SettingType::OPAMP_SETTINGS, this->selectedOption - 1);
             break;
-        case PAGE_CAL_POINTS:
+        case View::PAGE_CAL_POINTS:
             this->iron->incTargetTemp(1);
             break;
         default:
@@ -136,7 +142,7 @@ void UserInterface::onPress()
 {
     switch (this->selectedLevel)
     {
-    case OPTION_SELECT:
+    case SelectLevel::OPTION_SELECT:
         if (this->selectedView != View::MENU && this->selectedView != View::DASHBOARD && this->selectedOption == 0)
         {
             this->selectView(View::MENU);
@@ -146,51 +152,52 @@ void UserInterface::onPress()
         {
             switch (this->selectedView)
             {
-            case DASHBOARD:
+            case View::DASHBOARD:
+                this->selectedLevel = SelectLevel::OPTION_EDIT;
                 switch (this->selectedOption)
                 {
                 case 0:
-                    this->iron->on();
-                    this->selectedLevel = SelectLevel::OPTION_EDIT;
-                    break;
-                case 1:
                     this->selectView(View::MENU);
                     this->iron->off();
                     this->iron->setSleepEnabled(false);
                     break;
+                case 1:
+                    this->iron->on();
+                    break;
+                case 2:
+                    break;
                 default:
-                    this->iron->useTargetTempPreset(this->selectedOption - 2);
-                    this->selectedLevel = SelectLevel::OPTION_EDIT;
+                    this->iron->useTargetTempPreset(this->selectedOption - 3);
                     break;
                 }
                 break;
-            case MENU:
+            case View::MENU:
                 switch (this->selectedOption)
                 {
                 case 0:
-                    this->selectView(PAGE_GENERAL);
+                    this->selectView(View::PAGE_GENERAL);
                     break;
                 case 1:
-                    this->selectView(PAGE_PID);
+                    this->selectView(View::PAGE_PID);
                     break;
                 case 2:
-                    this->selectView(PAGE_OPAMP);
+                    this->selectView(View::PAGE_OPAMP);
                     break;
                 case 3:
-                    this->selectView(PAGE_CAL_POINTS);
+                    this->selectView(View::PAGE_CAL_POINTS);
                     break;
                 case 4:
-                    this->selectView(PAGE_EXIT);
+                    this->selectView(View::PAGE_EXIT);
                     break;
                 }
                 break;
-            case PAGE_CAL_POINTS:
+            case View::PAGE_CAL_POINTS:
+                this->selectedLevel = SelectLevel::OPTION_EDIT;
                 this->iron->initCal();
                 this->iron->setTargetTemp(this->iron->getCalPoint(this->selectedOption - 1).tempC);
                 this->iron->setStatus(Iron::Status::STATUS_HEATING);
-                this->selectedLevel = SelectLevel::OPTION_EDIT;
                 break;
-            case PAGE_EXIT:
+            case View::PAGE_EXIT:
                 switch (this->selectedOption)
                 {
                 case 1:
@@ -219,16 +226,21 @@ void UserInterface::onPress()
                 break;
             }
             break;
-        case OPTION_EDIT:
+        case SelectLevel::OPTION_EDIT:
+            this->selectedLevel = SelectLevel::OPTION_SELECT;
             switch (this->selectedView)
             {
-            case PAGE_CAL_POINTS:
+            case View::DASHBOARD:
+                if (this->selectedOption == 2)
+                {
+                    this->iron->applySettings();
+                }
+                break;
+            case View::PAGE_CAL_POINTS:
                 this->iron->setCalPointMv(this->selectedOption - 1, this->iron->getHeaterTempMV());
                 this->iron->init(false);
-                this->selectedLevel = SelectLevel::OPTION_SELECT;
                 break;
             default:
-                this->selectedLevel = SelectLevel::OPTION_SELECT;
                 break;
             }
             break;
@@ -367,6 +379,7 @@ void UserInterface::showDashboard()
     {
         this->selectedLevel = SelectLevel::OPTION_EDIT;
         this->maxOptionCount = 5;
+        this->selectedOption = 1;
         this->viewInit = false;
     }
 
@@ -395,7 +408,7 @@ void UserInterface::showDashboard()
         status = "SLEEP";
         break;
     }
-    this->drawActiveLabel(
+    this->drawLabel(
         status,
         u8g2_font_spleen6x12_mf,
         0, 7, 12, 1, false);
@@ -403,25 +416,34 @@ void UserInterface::showDashboard()
     // Current Iron Output %
     char ironOutput[5];
     sprintf(ironOutput, "%3d%%", (int)this->iron->getHeaterOutputPct());
-    this->drawActiveLabel(
+    this->drawLabel(
         String(ironOutput),
         u8g2_font_spleen6x12_mf,
         this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 3, 7, 12, 1, false);
 
-    // Open menu option
+    // Open settings menu
     this->drawOption(
-        String("M"),
+        String("MENU"),
         u8g2_font_spleen6x12_mf,
-        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - this->lcd->getUTF8Width("M") - 7, 7, 12, 1, this->selectedOption == 1);
+        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 24 - 7, 7, 12, 1, this->selectedOption == 0);
 
-    // Selected Iron Temp Target
+    // Temp target option
     char ironTargetTemp[5];
     sprintf(ironTargetTemp, "%3dC", (int)this->iron->getTargetTemp());
     this->drawOption(
         String(ironTargetTemp),
         u8g2_font_spleen6x12_mf,
-        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - this->lcd->getUTF8Width(ironTargetTemp) - 17, 7,
-        12, 1, this->selectedOption == 0);
+        13, this->lcd->getHeight() / 2 - 8,
+        12, 1, this->selectedOption == 1);
+
+    // Tip select
+    char ironTip[7];
+    sprintf(ironTip, "TIP-%d", (int)(this->iron->getSetting(Iron::SettingType::GENERAL_SETTINGS, Iron::GeneralSettings::TIP_SET).value + 1));
+    this->drawOption(
+        String(ironTip),
+        u8g2_font_spleen6x12_mf,
+        13, this->lcd->getHeight() / 2 + 8,
+        12, 1, this->selectedOption == 2);
 
     // Current Iron Temp
     char ironTemp[4];
@@ -437,23 +459,26 @@ void UserInterface::showDashboard()
     uint8_t ironTempWidth = this->lcd->getUTF8Width(ironTemp);
     this->lcd->setFontPosCenter();
     this->lcd->drawUTF8(
-        this->lcd->getWidth() - ironTempWidth - 28,
+        this->lcd->getWidth() - ironTempWidth - 26,
         this->lcd->getHeight() / 2,
         ironTemp);
     this->lcd->setFontPosTop();
     this->lcd->setFont(u8g2_font_spleen6x12_mf);
     this->lcd->drawUTF8(
-        this->lcd->getWidth() - 28,
+        this->lcd->getWidth() - 26,
         this->lcd->getHeight() / 2 - 10,
         "\u00B0C");
 
     // Temp Presets
-    for (uint8_t preset = 0; preset < 4; preset++)
+    char tempPreset[6];
+    for (uint8_t preset = 0; preset < 3; preset++)
     {
+        sprintf(tempPreset, "%03dC", (int)this->iron->getTargetTempPreset(preset));
         this->drawOption(
-            String((int)this->iron->getTargetTempPreset(preset - 2)),
+            String(tempPreset),
             u8g2_font_spleen6x12_mf,
-            14 + (preset > 1) + 26 * preset, this->lcd->getHeight() - 7, 12, 1, this->selectedOption == preset + 2);
+            (this->lcd->getWidth() - this->lcd->getUTF8Width(tempPreset)) / 2 - (this->lcd->getUTF8Width(tempPreset) + 9) * (1 - preset) - 2, this->lcd->getHeight() - 7,
+            12, 1, this->selectedOption == preset + 3);
     }
 
     // Iron pwm output pregress bar
@@ -611,7 +636,7 @@ void UserInterface::showExitSettingsPage()
         this->viewInit = false;
     }
 
-    this->drawTitle("Exit Settings");
+    this->drawTitle("Exit");
 
     this->lcd->setFont(u8g2_font_spleen6x12_mf);
     this->lcd->setFontPosCenter();
@@ -686,7 +711,7 @@ void UserInterface::drawOption(String label, const uint8_t *font, uint8_t x, uin
     }
 }
 
-void UserInterface::drawActiveLabel(String label, const uint8_t *font, uint8_t x, uint8_t y, uint8_t h, uint8_t p, bool inverted)
+void UserInterface::drawLabel(String label, const uint8_t *font, uint8_t x, uint8_t y, uint8_t h, uint8_t p, bool inverted)
 {
     this->lcd->setDrawColor(2);
     this->lcd->setFont(font);
