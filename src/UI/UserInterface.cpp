@@ -411,7 +411,7 @@ void UserInterface::showDashboard()
     this->drawLabel(
         status,
         u8g2_font_spleen6x12_mf,
-        0, 7, 12, 1, false);
+        0, 7, 10, 2, false);
 
     // Current Iron Output %
     char ironOutput[5];
@@ -419,13 +419,13 @@ void UserInterface::showDashboard()
     this->drawLabel(
         String(ironOutput),
         u8g2_font_spleen6x12_mf,
-        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 3, 7, 12, 1, false);
+        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 5, 7, 10, 2, false);
 
     // Open settings menu
     this->drawOption(
         String("MENU"),
         u8g2_font_spleen6x12_mf,
-        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 24 - 7, 7, 12, 1, this->selectedOption == 0);
+        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 28 - 7, 7, 10, 2, this->selectedOption == 0);
 
     // Temp target option
     char ironTargetTemp[5];
@@ -434,7 +434,7 @@ void UserInterface::showDashboard()
         String(ironTargetTemp),
         u8g2_font_spleen6x12_mf,
         13, this->lcd->getHeight() / 2 - 8,
-        12, 1, this->selectedOption == 1);
+        10, 2, this->selectedOption == 1);
 
     // Tip select
     char ironTip[7];
@@ -443,7 +443,7 @@ void UserInterface::showDashboard()
         String(ironTip),
         u8g2_font_spleen6x12_mf,
         13, this->lcd->getHeight() / 2 + 8,
-        12, 1, this->selectedOption == 2);
+        10, 2, this->selectedOption == 2);
 
     // Current Iron Temp
     char ironTemp[4];
@@ -459,7 +459,7 @@ void UserInterface::showDashboard()
     uint8_t ironTempWidth = this->lcd->getUTF8Width(ironTemp);
     this->lcd->setFontPosCenter();
     this->lcd->drawUTF8(
-        this->lcd->getWidth() - ironTempWidth - 26,
+        this->lcd->getWidth() - ironTempWidth - 25,
         this->lcd->getHeight() / 2,
         ironTemp);
     this->lcd->setFontPosTop();
@@ -477,12 +477,13 @@ void UserInterface::showDashboard()
         this->drawOption(
             String(tempPreset),
             u8g2_font_spleen6x12_mf,
-            (this->lcd->getWidth() - this->lcd->getUTF8Width(tempPreset)) / 2 - (this->lcd->getUTF8Width(tempPreset) + 9) * (1 - preset) - 2, this->lcd->getHeight() - 7,
-            12, 1, this->selectedOption == preset + 3);
+            (this->lcd->getWidth() - this->lcd->getUTF8Width(tempPreset)) / 2 - (this->lcd->getUTF8Width(tempPreset) + 13) * (1 - preset) - 2,
+            this->lcd->getHeight() - 7,
+            10, 2, this->selectedOption == preset + 3);
     }
 
     // Iron pwm output pregress bar
-    this->drawProgressBar(this->lcd->getWidth() - 12, 15, 12, this->lcd->getHeight() - 15, this->iron->getHeaterOutputPct());
+    this->drawProgressBar(this->lcd->getWidth() - 11, 15, 11, this->lcd->getHeight() - 15, this->iron->getHeaterOutputPct());
 }
 
 void UserInterface::showSettingsMenu()
