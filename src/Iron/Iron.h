@@ -24,17 +24,17 @@
 #define HEATER_CHECK_INTERVAL_MS 2000
 #define HEATER_CHECK_MIN_TEMP_RIZE 2.0f
 
-#define GENERAL_SETTINGS_COUNT 9
+#define GENERAL_SETTINGS_COUNT 10
 #define PID_SETTINGS_COUNT 6
 #define OPAMP_SETTINGS_COUNT 3
 
-#define TIP_COUNT 5
+#define TIP_COUNT 10
 
 #define CAL_NPOINTS 7
 #define CAL_ORDER 3
 #define CAL_NCOEFFS CAL_ORDER + 1
 
-#define EEPROM_MAGIC 0xC245A001UL
+#define EEPROM_MAGIC 0xC245A000UL
 #define EEPROM_DATA_TYPE_COUNT 6
 #define EEPROM_DATA_SETTINGS_COUNT 10
 
@@ -74,6 +74,7 @@ public:
         TEMP_PRESET_1_SET,
         TEMP_PRESET_2_SET,
         TEMP_PRESET_3_SET,
+        TEMP_PRESET_4_SET,
         TEMP_SELECT_STEP_SET,
         MAX_OUTPUT_PCT_SET,
         INITIAL_TEMP_SET,
@@ -135,10 +136,11 @@ private:
         bool changed = false;
 
         Iron::Setting generalSettings[GENERAL_SETTINGS_COUNT] = {
-            {"Tip", 0, TIP_COUNT, 0, 1, 0, "tip"},
-            {"Temp 1", 150.0f, 400.0f, 300.0f, 5.0f, 0, "\u00B0C"},
-            {"Temp 2", 150.0f, 400.0f, 330.0f, 5.0f, 0, "\u00B0C"},
-            {"Temp 3", 150.0f, 400.0f, 370.0f, 5.0f, 0, "\u00B0C"},
+            {"Tip", 0, TIP_COUNT - 1, 0, 1, 0, "tip"},
+            {"Temp 1", 200.0f, 400.0f, 250.0f, 5.0f, 0, "\u00B0C"},
+            {"Temp 2", 200.0f, 400.0f, 300.0f, 5.0f, 0, "\u00B0C"},
+            {"Temp 3", 200.0f, 400.0f, 330.0f, 5.0f, 0, "\u00B0C"},
+            {"Temp 4", 200.0f, 400.0f, 370.0f, 5.0f, 0, "\u00B0C"},
             {"Temp Step", 1.0f, 50.0f, 10.0f, 1.0f, 0, "\u00B0C"},
             {"Max Output", 10.0f, 90.0f, 90.0f, 1.0f, 0, "%"},
             {"Initial Temp", 150.0f, 400.0f, 300.0f, 5.0f, 0, "\u00B0C"},
@@ -148,7 +150,7 @@ private:
 
         Iron::Setting pidSettings[PID_SETTINGS_COUNT] = {
             {"Kp", 0.0f, 20.0f, 12.0f, 0.1f, 1, ""},
-            {"Ki", 0.0f, 20.0f, 9.0f, 0.1f, 1, ""},
+            {"Ki", 0.0f, 20.0f, 10.0f, 0.1f, 1, ""},
             {"Kd", 0.0f, 20.0f, 0.5f, 0.1f, 1, ""},
             {"PMode", 0, 2, 0, 1, 0, "pmode"},
             {"DMode", 0, 1, 1, 1, 0, "dmode"},
@@ -163,49 +165,94 @@ private:
 
         Iron::CalPoint calPoints[TIP_COUNT][CAL_NPOINTS] = {
             {
-                {1.600f, 100.0f},
-                {2.863f, 150.0f},
-                {4.100f, 200.0f},
-                {5.500f, 250.0f},
-                {6.840f, 300.0f},
-                {8.340f, 350.0f},
-                {9.772f, 400.0f},
+                {1.675f, 100.0f},
+                {3.100f, 150.0f},
+                {4.250f, 200.0f},
+                {5.678f, 250.0f},
+                {7.155f, 300.0f},
+                {8.535f, 350.0f},
+                {9.925f, 400.0f},
             },
             {
-                {1.370f, 100.0f},
-                {1.671f, 150.0f},
-                {2.586f, 200.0f},
-                {3.583f, 250.0f},
-                {4.775f, 300.0f},
-                {6.057f, 350.0f},
-                {7.669f, 400.0f},
+                {1.682f, 100.0f},
+                {2.994f, 150.0f},
+                {4.093f, 200.0f},
+                {5.562f, 250.0f},
+                {6.923f, 300.0f},
+                {8.242f, 350.0f},
+                {9.715f, 400.0f},
             },
             {
-                {1.370f, 100.0f},
-                {1.671f, 150.0f},
-                {2.586f, 200.0f},
-                {3.583f, 250.0f},
-                {4.775f, 300.0f},
-                {6.057f, 350.0f},
-                {7.669f, 400.0f},
+                {1.400f, 100.0f},
+                {1.700f, 150.0f},
+                {2.600f, 200.0f},
+                {3.600f, 250.0f},
+                {4.800f, 300.0f},
+                {6.100f, 350.0f},
+                {7.700f, 400.0f},
             },
             {
-                {1.370f, 100.0f},
-                {1.671f, 150.0f},
-                {2.586f, 200.0f},
-                {3.583f, 250.0f},
-                {4.775f, 300.0f},
-                {6.057f, 350.0f},
-                {7.669f, 400.0f},
+                {1.400f, 100.0f},
+                {1.700f, 150.0f},
+                {2.600f, 200.0f},
+                {3.600f, 250.0f},
+                {4.800f, 300.0f},
+                {6.100f, 350.0f},
+                {7.700f, 400.0f},
             },
             {
-                {1.370f, 100.0f},
-                {1.671f, 150.0f},
-                {2.586f, 200.0f},
-                {3.583f, 250.0f},
-                {4.775f, 300.0f},
-                {6.057f, 350.0f},
-                {7.669f, 400.0f},
+                {1.400f, 100.0f},
+                {1.700f, 150.0f},
+                {2.600f, 200.0f},
+                {3.600f, 250.0f},
+                {4.800f, 300.0f},
+                {6.100f, 350.0f},
+                {7.700f, 400.0f},
+            },
+            {
+                {1.400f, 100.0f},
+                {1.700f, 150.0f},
+                {2.600f, 200.0f},
+                {3.600f, 250.0f},
+                {4.800f, 300.0f},
+                {6.100f, 350.0f},
+                {7.700f, 400.0f},
+            },
+            {
+                {1.400f, 100.0f},
+                {1.700f, 150.0f},
+                {2.600f, 200.0f},
+                {3.600f, 250.0f},
+                {4.800f, 300.0f},
+                {6.100f, 350.0f},
+                {7.700f, 400.0f},
+            },
+            {
+                {1.400f, 100.0f},
+                {1.700f, 150.0f},
+                {2.600f, 200.0f},
+                {3.600f, 250.0f},
+                {4.800f, 300.0f},
+                {6.100f, 350.0f},
+                {7.700f, 400.0f},
+            },
+            {
+                {1.400f, 100.0f},
+                {1.700f, 150.0f},
+                {2.600f, 200.0f},
+                {3.600f, 250.0f},
+                {4.800f, 300.0f},
+                {6.100f, 350.0f},
+                {7.700f, 400.0f},
+            },
+            {
+                {1.400f, 100.0f},
+                {1.700f, 150.0f},
+                {2.600f, 200.0f},
+                {3.600f, 250.0f},
+                {4.800f, 300.0f},
+                {6.100f, 350.0f},
+                {7.700f, 400.0f},
             },
         };
     };
@@ -223,28 +270,25 @@ private:
     float minOutput = 0.0f;
     float maxOutput;
 
-    bool disableSleep = false;
     float targetTemp = 0.0f;
     float wakeTemp = 0.0f;
-    float heaterTempMV = 0.0f;
+    bool sleedEnabled = true;
+
+    bool tempMeasureActive = false;
+    unsigned long tempMeasureStart = 0;
     float heaterTemp = 0.0f;
+    float heaterTempMV = 0.0f;
     float minTemp;
     float maxTemp;
-
-    bool heaterTempReached = false;
-    bool heaterTempReachedRev = true;
-
-    bool tempMeasureActive = true;
-    unsigned long tempMeasureStart = 0;
 
     bool heaterCheckActive = false;
     unsigned long heaterCheckStart = 0;
     float heaterCheckTemp = 0;
 
     Status status = STATUS_OFF;
-
     Configuration configuration;
     StoredData storedData;
+
     bool resetEEPROM = false;
 
     void runPID();
@@ -270,8 +314,9 @@ public:
     void run();
 
     void toggle();
+
+    void setSleepEnabled(bool enabled);
     void sleep();
-    void dontSleep(bool b);
     void wake();
     void off();
     void on();
@@ -286,9 +331,6 @@ public:
 
     void playTone(SoundEvent event);
 
-    float getTargetTemp();
-    float getTargetTempPct();
-
     float getHeaterOutput();
     float getHeaterOutputPct();
 
@@ -296,13 +338,19 @@ public:
     float getHeaterTempMV();
     float getHeaterTempPct();
 
+    float getTargetTempPreset(uint8_t preset);
+    float getTargetTemp();
+    float getTargetTempPct();
+    void useTargetTempPreset(uint8_t preset);
     void setTargetTemp(float temp);
     void incTargetTemp();
     void incTargetTemp(float step);
     void decTargetTemp();
     void decTargetTemp(float step);
+    void setWakeTemp(float temp);
 
-    void saveSettings();
+    void applySettings();
+    bool saveSettings();
     void loadSettings();
     void resetSettings();
     Setting getSetting(Iron::SettingType type, uint8_t key);

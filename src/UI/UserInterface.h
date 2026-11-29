@@ -13,17 +13,15 @@ public:
     {
         DASHBOARD,
         MENU,
-        PAGE_GENERAL_SETTINGS,
+        PAGE_GENERAL,
         PAGE_PID,
         PAGE_OPAMP,
         PAGE_CAL_POINTS,
-        PAGE_RESET
+        PAGE_EXIT
     };
 
     enum SelectLevel : uint8_t
     {
-        HOME,
-        PAGE_SELECT,
         OPTION_SELECT,
         OPTION_EDIT
     };
@@ -35,7 +33,7 @@ private:
     unsigned long lcdStartMS;
     unsigned long lcdEndMS;
 
-    SelectLevel selectedLevel = HOME;
+    SelectLevel selectedLevel = OPTION_SELECT;
     View selectedView = DASHBOARD;
 
     bool viewInit = false;
@@ -51,8 +49,9 @@ private:
 
     void drawTitle(String title);
     void drawOption(String label, const uint8_t *font, uint8_t x, uint8_t y, uint8_t h, uint8_t p, bool selected);
+    void drawActiveLabel(String label, const uint8_t *font, uint8_t x, uint8_t y, uint8_t h, uint8_t p, bool inverted);
     void drawSelect(Iron::SettingType settingType, uint8_t maxOptions, uint8_t maxOptionsVisible, uint8_t x, uint8_t y);
-    void drawLoadingBar(uint8_t x, uint8_t y, uint8_t width, uint8_t height, uint8_t percentage);
+    void drawProgressBar(uint8_t x, uint8_t y, uint8_t width, uint8_t height, uint8_t percentage);
 
 public:
     UserInterface(Iron *iron, U8G2 *lcd);
@@ -70,14 +69,14 @@ public:
     void incOptionOffset(uint8_t limit);
 
     void showIntroMsg();
-    void showSaveMsg();
+    void showMsg(String msg);
     void showDashboard();
-    void showMenu();
+    void showSettingsMenu();
     void showGeneralSettingsPage();
-    void showCalPointsPage();
-    void showPIDPage();
-    void showOpAmpPage();
-    void showResetPage();
+    void showCalPointsSettingsPage();
+    void showPIDSettingsPage();
+    void showOpAmpSettingsPage();
+    void showExitSettingsPage();
 };
 
 #endif
