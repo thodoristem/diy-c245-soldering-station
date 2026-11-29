@@ -175,7 +175,7 @@ void Iron::init(bool loadSavedSettings)
         this->loadSettings();
     }
 
-    this->disableSleep = !loadSavedSettings;
+    this->sleedEnabled = loadSavedSettings;
 
     this->applySettings();
     this->readTemp();
@@ -188,31 +188,7 @@ void Iron::initCal()
 {
     this->minTemp = this->configuration.calPoints[this->tip][0].tempC - 50;
     this->maxTemp = this->configuration.calPoints[this->tip][CAL_NPOINTS - 1].tempC + 50;
-    this->disableSleep = true;
-}
-
-void Iron::applySettings()
-{
-    this->tip = (uint8_t)this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::TIP_SET).value;
-    this->vRef = this->getSetting(SettingType::OPAMP_SETTINGS, OpAmpSettings::VREF_SET).value;
-    this->opAmpGain = this->getSetting(SettingType::OPAMP_SETTINGS, OpAmpSettings::OPAMP_GAIN_SET).value;
-    this->opAmpZeroOutputV = this->getSetting(SettingType::OPAMP_SETTINGS, OpAmpSettings::OPAMP_ZERO_OUTPUT_V_SET).value;
-    this->minTemp = this->getCalPoint(0).tempC;
-    this->maxTemp = this->getCalPoint(CAL_NPOINTS - 1).tempC;
-    this->setOutputRange(0.0f, this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::MAX_OUTPUT_PCT_SET).value);
-    this->setTargetTemp(this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::INITIAL_TEMP_SET).value);
-    this->wakeTemp = this->targetTemp;
-    this->pid->SetTunings(
-        this->getSetting(SettingType::PID_SETTINGS, PidSettings::PID_KP_SET).value,
-        this->getSetting(SettingType::PID_SETTINGS, PidSettings::PID_KI_SET).value,
-        this->getSetting(SettingType::PID_SETTINGS, PidSettings::PID_KD_SET).value);
-    this->pid->SetProportionalMode((QuickPID::pMode)this->getSetting(SettingType::PID_SETTINGS, PidSettings::P_MODE_SET).value);
-    this->pid->SetDerivativeMode((QuickPID::dMode)this->getSetting(SettingType::PID_SETTINGS, PidSettings::D_MODE_SET).value);
-    this->pid->SetAntiWindupMode((QuickPID::iAwMode)this->getSetting(SettingType::PID_SETTINGS, PidSettings::I_AW_MODE_SET).value);
-    this->pid->SetControllerDirection(QuickPID::Action::direct);
-    this->pid->SetMode(QuickPID::Control::automatic);
-    this->pid->SetSampleTimeUs(PID_SAMPLES_TIME_US);
-    this->tipCoeffsCalculation();
+    this->sleedEnabled = false;
 }
 
 void Iron::run()
@@ -263,9 +239,14 @@ void Iron::toggle()
     }
 }
 
+void Iron::setSleepEnabled(bool enabled)
+{
+    this->sleedEnabled = enabled;
+}
+
 void Iron::sleep()
 {
-    if (this->disableSleep)
+    if (!this->sleedEnabled)
     {
         return;
     }
@@ -278,14 +259,9 @@ void Iron::sleep()
     }
 }
 
-void Iron::dontSleep(bool b)
-{
-    this->disableSleep = b;
-}
-
 void Iron::wake()
 {
-    if (this->disableSleep)
+    if (!this->sleedEnabled)
     {
         return;
     }
@@ -399,7 +375,7 @@ void Iron::setStatus(Status status)
 }
 
 // #####################################################################################################################
-// ## TIP TEMPRATURE ###################################################################################################
+// ## TIP TEMPERATURE ##################################################################################################
 // #####################################################################################################################
 
 float Iron::getTargetTempPreset(uint8_t preset)
@@ -480,7 +456,7 @@ void Iron::incTargetTemp(float step)
         this->targetTemp = this->maxTemp;
     }
 
-    if (!this->disableSleep)
+    if (this->sleedEnabled)
     {
         this->wakeTemp = this->targetTemp;
     }
@@ -509,7 +485,7 @@ void Iron::decTargetTemp(float step)
         this->targetTemp = this->minTemp;
     }
 
-    if (!this->disableSleep)
+    if (this->sleedEnabled)
     {
         this->wakeTemp = this->targetTemp;
     }
@@ -554,6 +530,30 @@ float Iron::getHeaterOutputPct()
 // #####################################################################################################################
 // ## SETTINGS #########################################################################################################
 // #####################################################################################################################
+
+void Iron::applySettings()
+{
+    this->tip = (uint8_t)this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::TIP_SET).value;
+    this->vRef = this->getSetting(SettingType::OPAMP_SETTINGS, OpAmpSettings::VREF_SET).value;
+    this->opAmpGain = this->getSetting(SettingType::OPAMP_SETTINGS, OpAmpSettings::OPAMP_GAIN_SET).value;
+    this->opAmpZeroOutputV = this->getSetting(SettingType::OPAMP_SETTINGS, OpAmpSettings::OPAMP_ZERO_OUTPUT_V_SET).value;
+    this->minTemp = this->getCalPoint(0).tempC;
+    this->maxTemp = this->getCalPoint(CAL_NPOINTS - 1).tempC;
+    this->setOutputRange(0.0f, this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::MAX_OUTPUT_PCT_SET).value);
+    this->setTargetTemp(this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::INITIAL_TEMP_SET).value);
+    this->wakeTemp = this->targetTemp;
+    this->pid->SetTunings(
+        this->getSetting(SettingType::PID_SETTINGS, PidSettings::PID_KP_SET).value,
+        this->getSetting(SettingType::PID_SETTINGS, PidSettings::PID_KI_SET).value,
+        this->getSetting(SettingType::PID_SETTINGS, PidSettings::PID_KD_SET).value);
+    this->pid->SetProportionalMode((QuickPID::pMode)this->getSetting(SettingType::PID_SETTINGS, PidSettings::P_MODE_SET).value);
+    this->pid->SetDerivativeMode((QuickPID::dMode)this->getSetting(SettingType::PID_SETTINGS, PidSettings::D_MODE_SET).value);
+    this->pid->SetAntiWindupMode((QuickPID::iAwMode)this->getSetting(SettingType::PID_SETTINGS, PidSettings::I_AW_MODE_SET).value);
+    this->pid->SetControllerDirection(QuickPID::Action::direct);
+    this->pid->SetMode(QuickPID::Control::automatic);
+    this->pid->SetSampleTimeUs(PID_SAMPLES_TIME_US);
+    this->tipCoeffsCalculation();
+}
 
 bool Iron::saveSettings()
 {

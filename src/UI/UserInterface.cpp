@@ -21,8 +21,6 @@ void UserInterface::run()
 
     if (this->lcdEndMS - this->lcdStartMS >= LCD_INTERVAL_MS)
     {
-        this->lcdStartMS = this->lcdEndMS;
-
         this->lcd->clearBuffer();
 
         switch (this->selectedView)
@@ -51,6 +49,8 @@ void UserInterface::run()
         }
 
         this->lcd->sendBuffer();
+
+        this->lcdStartMS = millis();
     }
 }
 
@@ -151,12 +151,18 @@ void UserInterface::onPress()
                 {
                 case 0:
                     this->iron->on();
+                    this->selectedLevel = SelectLevel::OPTION_EDIT;
+                    break;
+                case 1:
+                    this->selectView(View::MENU);
+                    this->iron->off();
+                    this->iron->setSleepEnabled(false);
                     break;
                 default:
-                    this->iron->useTargetTempPreset(this->selectedOption - 1);
+                    this->iron->useTargetTempPreset(this->selectedOption - 2);
+                    this->selectedLevel = SelectLevel::OPTION_EDIT;
                     break;
                 }
-                this->selectedLevel = SelectLevel::OPTION_EDIT;
                 break;
             case MENU:
                 switch (this->selectedOption)
@@ -235,9 +241,10 @@ void UserInterface::onLongPress()
     switch (this->selectedView)
     {
     case DASHBOARD:
-        this->selectView(View::MENU);
-        this->iron->off();
-        this->iron->dontSleep(true);
+        // this->selectView(View::MENU);
+        // this->iron->off();
+        // this->iron->setSleepEnabled(false);
+        this->iron->toggle();
         break;
     default:
         this->selectView(View::DASHBOARD);
@@ -359,68 +366,17 @@ void UserInterface::showDashboard()
     if (this->viewInit)
     {
         this->selectedLevel = SelectLevel::OPTION_EDIT;
-        this->maxOptionCount = 4;
+        this->maxOptionCount = 5;
         this->viewInit = false;
     }
 
     this->lcd->setDrawColor(1);
 
-    char ironTemp[4];
-    char ironOutput[10];
+    // Iron target temp pregress bar
+    this->drawProgressBar(0, 15, 6, this->lcd->getHeight() - 15, this->iron->getTargetTempPct());
 
-    if (this->iron->getStatus() == Iron::Status::STATUS_FAULT)
-    {
-        sprintf(ironTemp, "---");
-    }
-    else
-    {
-        sprintf(ironTemp, "%03d", (int)this->iron->getHeaterTemp());
-    }
-
-    sprintf(ironOutput, "%3d%%", (int)this->iron->getHeaterOutputPct());
-
-    this->drawLoadingBar(0, 0, 7, this->lcd->getHeight(), this->iron->getTargetTempPct());
-    this->drawLoadingBar(6, 0, 7, this->lcd->getHeight(), this->iron->getHeaterTempPct());
-    this->drawLoadingBar(
-        this->lcd->getWidth() - 13, 0,
-        13, this->lcd->getHeight(),
-        this->iron->getHeaterOutputPct());
-
-    // Selected Iron Temp Target
-    this->drawOption(
-        String((int)this->iron->getTargetTemp()) + "C",
-        u8g2_font_spleen6x12_mf,
-        15, 8, 12, 1, this->selectedOption == 0);
-
-    // Temp Presets
-    for (uint8_t preset = 1; preset <= this->maxOptionCount; preset++)
-    {
-        this->drawOption(
-            String((int)this->iron->getTargetTempPreset(preset - 1)),
-            u8g2_font_spleen6x12_mf,
-            18 + 3 * 8 * (preset - 1), this->lcd->getHeight() - 8, 12, 1, this->selectedOption == preset);
-    }
-
-    // Current Iron Output %
-    this->lcd->setFontPosTop();
-    this->lcd->drawUTF8(
-        this->lcd->getWidth() - this->lcd->getStrWidth(ironOutput) - 15,
-        2,
-        ironOutput);
-
-    // Current Iron Temp
-    this->lcd->setFont(u8g2_font_spleen16x32_mn);
-    this->lcd->setFontPosCenter();
-    this->lcd->drawUTF8(
-        (this->lcd->getWidth() - this->lcd->getStrWidth(ironTemp)) / 2,
-        this->lcd->getHeight() / 2,
-        ironTemp);
-    this->lcd->setFontPosTop();
-    this->lcd->setFont(u8g2_font_spleen6x12_mf);
-    this->lcd->drawUTF8(
-        this->lcd->getWidth() / 2 + 23,
-        this->lcd->getHeight() / 2 - 10,
-        "\u00B0C");
+    // Iron current temp pregress bar
+    this->drawProgressBar(6, 15, 6, this->lcd->getHeight() - 15, this->iron->getHeaterTempPct());
 
     // Iron Status
     String status;
@@ -439,12 +395,69 @@ void UserInterface::showDashboard()
         status = "SLEEP";
         break;
     }
-    this->lcd->setFont(u8g2_font_spleen6x12_mf);
-    this->lcd->setFontPosTop();
+    this->drawActiveLabel(
+        status,
+        u8g2_font_spleen6x12_mf,
+        0, 7, 12, 1, false);
+
+    // Current Iron Output %
+    char ironOutput[5];
+    sprintf(ironOutput, "%3d%%", (int)this->iron->getHeaterOutputPct());
+    this->drawActiveLabel(
+        String(ironOutput),
+        u8g2_font_spleen6x12_mf,
+        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 3, 7, 12, 1, false);
+
+    // Open menu option
+    this->drawOption(
+        String("M"),
+        u8g2_font_spleen6x12_mf,
+        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - this->lcd->getUTF8Width("M") - 7, 7, 12, 1, this->selectedOption == 1);
+
+    // Selected Iron Temp Target
+    char ironTargetTemp[5];
+    sprintf(ironTargetTemp, "%3dC", (int)this->iron->getTargetTemp());
+    this->drawOption(
+        String(ironTargetTemp),
+        u8g2_font_spleen6x12_mf,
+        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - this->lcd->getUTF8Width(ironTargetTemp) - 17, 7,
+        12, 1, this->selectedOption == 0);
+
+    // Current Iron Temp
+    char ironTemp[4];
+    if (this->iron->getStatus() == Iron::Status::STATUS_FAULT)
+    {
+        sprintf(ironTemp, "---");
+    }
+    else
+    {
+        sprintf(ironTemp, "%03d", (int)this->iron->getHeaterTemp());
+    }
+    this->lcd->setFont(u8g2_font_spleen16x32_mn);
+    uint8_t ironTempWidth = this->lcd->getUTF8Width(ironTemp);
+    this->lcd->setFontPosCenter();
     this->lcd->drawUTF8(
-        50,
-        2,
-        status.c_str());
+        this->lcd->getWidth() - ironTempWidth - 28,
+        this->lcd->getHeight() / 2,
+        ironTemp);
+    this->lcd->setFontPosTop();
+    this->lcd->setFont(u8g2_font_spleen6x12_mf);
+    this->lcd->drawUTF8(
+        this->lcd->getWidth() - 28,
+        this->lcd->getHeight() / 2 - 10,
+        "\u00B0C");
+
+    // Temp Presets
+    for (uint8_t preset = 0; preset < 4; preset++)
+    {
+        this->drawOption(
+            String((int)this->iron->getTargetTempPreset(preset - 2)),
+            u8g2_font_spleen6x12_mf,
+            14 + (preset > 1) + 26 * preset, this->lcd->getHeight() - 7, 12, 1, this->selectedOption == preset + 2);
+    }
+
+    // Iron pwm output pregress bar
+    this->drawProgressBar(this->lcd->getWidth() - 12, 15, 12, this->lcd->getHeight() - 15, this->iron->getHeaterOutputPct());
 }
 
 void UserInterface::showSettingsMenu()
@@ -575,9 +588,9 @@ void UserInterface::showCalPointsSettingsPage()
     this->lcd->setFont(u8g2_font_spleen6x12_mf);
     this->lcd->setFontPosTop();
 
-    yOffset = (this->lcd->getHeight() - 12 * 3 + 12) / 2;
+    yOffset = (this->lcd->getHeight() - 36 + 12) / 2;
 
-    this->lcd->drawRFrame(this->lcd->getWidth() - 7 * 5 - 5, yOffset, 7 * 5 + 2, 12 * 3, 4);
+    this->lcd->drawRFrame(this->lcd->getWidth() - 35 - 5, yOffset, 35 + 2, 36, 4);
 
     label = String((int)this->iron->getHeaterTemp()) + "C";
     this->lcd->drawStr(this->lcd->getWidth() - this->lcd->getStrWidth(label.c_str()) - 6, yOffset + 3, label.c_str());
@@ -633,18 +646,15 @@ void UserInterface::drawTitle(String title)
 
     String options = String(this->selectedOption + 1) + "/" + String(this->maxOptionCount + 1);
     this->lcd->drawStr(3, height / 2 + 2, options.c_str());
+    this->lcd->drawFrame(0, 0, this->lcd->getWidth(), this->lcd->getHeight());
 
     if (this->selectedView != View::MENU && this->selectedView != View::DASHBOARD)
     {
         this->drawOption(
             "X",
             u8g2_font_spleen5x8_mf,
-            this->lcd->getWidth() - 9,
-            height / 2 + 1,
-            8,
-            1,
+            this->lcd->getWidth() - 9, height / 2 + 1, 8, 1,
             this->selectedOption == 0);
-        this->lcd->drawFrame(0, 0, this->lcd->getWidth(), this->lcd->getHeight());
     }
 
     this->lcd->drawBox(1, 1, this->lcd->getWidth() - 2, height - 1);
@@ -673,6 +683,29 @@ void UserInterface::drawOption(String label, const uint8_t *font, uint8_t x, uin
         {
             this->lcd->drawRFrame(x, y - height / 2, w, height, 0);
         }
+    }
+}
+
+void UserInterface::drawActiveLabel(String label, const uint8_t *font, uint8_t x, uint8_t y, uint8_t h, uint8_t p, bool inverted)
+{
+    this->lcd->setDrawColor(2);
+    this->lcd->setFont(font);
+    this->lcd->setFontPosCenter();
+
+    uint8_t w = this->lcd->getUTF8Width(label.c_str());
+    w = w + p * 2 + 1;
+
+    uint8_t height = h + p * 2;
+
+    this->lcd->drawUTF8(x + p + 1, y + 1, label.c_str());
+
+    if (inverted)
+    {
+        this->lcd->drawRBox(x, y - height / 2, w, height, 0);
+    }
+    else
+    {
+        this->lcd->drawRFrame(x, y - height / 2, w, height, 0);
     }
 }
 
@@ -771,8 +804,12 @@ void UserInterface::drawSelect(Iron::SettingType settingType, uint8_t maxOptions
     }
 }
 
-void UserInterface::drawLoadingBar(uint8_t x, uint8_t y, uint8_t width, uint8_t height, uint8_t percentage)
+void UserInterface::drawProgressBar(uint8_t x, uint8_t y, uint8_t width, uint8_t height, uint8_t percentage)
 {
+    if (percentage >= 100)
+    {
+        percentage = 100;
+    }
     this->lcd->drawFrame(x, y, width, height);
     uint8_t fillHeight = (height - 4) * percentage / 100;
     this->lcd->drawBox(x + 2, y + height - 2 - fillHeight, width - 4, fillHeight);

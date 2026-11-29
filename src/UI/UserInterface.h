@@ -49,8 +49,9 @@ private:
 
     void drawTitle(String title);
     void drawOption(String label, const uint8_t *font, uint8_t x, uint8_t y, uint8_t h, uint8_t p, bool selected);
+    void drawActiveLabel(String label, const uint8_t *font, uint8_t x, uint8_t y, uint8_t h, uint8_t p, bool inverted);
     void drawSelect(Iron::SettingType settingType, uint8_t maxOptions, uint8_t maxOptionsVisible, uint8_t x, uint8_t y);
-    void drawLoadingBar(uint8_t x, uint8_t y, uint8_t width, uint8_t height, uint8_t percentage);
+    void drawProgressBar(uint8_t x, uint8_t y, uint8_t width, uint8_t height, uint8_t percentage);
 
 public:
     UserInterface(Iron *iron, U8G2 *lcd);

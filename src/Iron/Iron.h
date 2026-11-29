@@ -270,28 +270,25 @@ private:
     float minOutput = 0.0f;
     float maxOutput;
 
-    bool disableSleep = false;
     float targetTemp = 0.0f;
     float wakeTemp = 0.0f;
-    float heaterTempMV = 0.0f;
+    bool sleedEnabled = true;
+
+    bool tempMeasureActive = false;
+    unsigned long tempMeasureStart = 0;
     float heaterTemp = 0.0f;
+    float heaterTempMV = 0.0f;
     float minTemp;
     float maxTemp;
-
-    bool heaterTempReached = false;
-    bool heaterTempReachedRev = true;
-
-    bool tempMeasureActive = true;
-    unsigned long tempMeasureStart = 0;
 
     bool heaterCheckActive = false;
     unsigned long heaterCheckStart = 0;
     float heaterCheckTemp = 0;
 
     Status status = STATUS_OFF;
-
     Configuration configuration;
     StoredData storedData;
+
     bool resetEEPROM = false;
 
     void runPID();
@@ -314,12 +311,12 @@ public:
     void init();
     void init(bool loadSavedSettings);
     void initCal();
-    void applySettings();
     void run();
 
     void toggle();
+
+    void setSleepEnabled(bool enabled);
     void sleep();
-    void dontSleep(bool b);
     void wake();
     void off();
     void on();
@@ -352,6 +349,7 @@ public:
     void decTargetTemp(float step);
     void setWakeTemp(float temp);
 
+    void applySettings();
     bool saveSettings();
     void loadSettings();
     void resetSettings();
