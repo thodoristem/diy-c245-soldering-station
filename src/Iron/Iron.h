@@ -136,7 +136,7 @@ private:
         bool changed = false;
 
         Iron::Setting generalSettings[GENERAL_SETTINGS_COUNT] = {
-            {"Tip", 0, TIP_COUNT, 0, 1, 0, "tip"},
+            {"Tip", 0, TIP_COUNT - 1, 0, 1, 0, "tip"},
             {"Temp 1", 200.0f, 400.0f, 250.0f, 5.0f, 0, "\u00B0C"},
             {"Temp 2", 200.0f, 400.0f, 300.0f, 5.0f, 0, "\u00B0C"},
             {"Temp 3", 200.0f, 400.0f, 330.0f, 5.0f, 0, "\u00B0C"},

@@ -582,7 +582,7 @@ void UserInterface::showCalPointsSettingsPage()
     label = String((int)this->iron->getHeaterTemp()) + "C";
     this->lcd->drawStr(this->lcd->getWidth() - this->lcd->getStrWidth(label.c_str()) - 6, yOffset + 3, label.c_str());
 
-    label = String(this->iron->getHeaterTempMV(), 2);
+    label = String(this->iron->getHeaterTempMV(), (this->iron->getHeaterTempMV() > 10) ? 2 : 3);
     this->lcd->drawStr(this->lcd->getWidth() - this->lcd->getStrWidth(label.c_str()) - 6, yOffset + 13, label.c_str());
 
     label = String((int)this->iron->getHeaterOutputPct()) + "%";
