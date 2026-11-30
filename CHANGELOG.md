@@ -6,3 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [1.0.0]
 ### Initial
 - This the initial release of the working diy soldering station firmware
+
+## [1.0.1]
+### Initial
+- Minor logic fix in UI
