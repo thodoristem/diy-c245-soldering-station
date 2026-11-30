@@ -136,15 +136,15 @@ private:
         bool changed = false;
 
         Iron::Setting generalSettings[GENERAL_SETTINGS_COUNT] = {
-            {"Tip", 0, TIP_COUNT - 1, 0, 1, 0, "tip"},
-            {"Temp A", 200.0f, 400.0f, 250.0f, 5.0f, 0, "\u00B0C"},
-            {"Temp B", 200.0f, 400.0f, 300.0f, 5.0f, 0, "\u00B0C"},
-            {"Temp C", 200.0f, 400.0f, 330.0f, 5.0f, 0, "\u00B0C"},
+            {"Tip Preset", 0, TIP_COUNT - 1, 0, 1, 0, "tip"},
+            {"Temp Preset 1", 200.0f, 400.0f, 250.0f, 5.0f, 0, "\u00B0C"},
+            {"Temp Preset 2", 200.0f, 400.0f, 300.0f, 5.0f, 0, "\u00B0C"},
+            {"Temp Preset 3", 200.0f, 400.0f, 330.0f, 5.0f, 0, "\u00B0C"},
             {"Temp Step", 1.0f, 50.0f, 10.0f, 1.0f, 0, "\u00B0C"},
             {"Max Output", 10.0f, 90.0f, 90.0f, 1.0f, 0, "%"},
             {"Initial Temp", 150.0f, 400.0f, 300.0f, 5.0f, 0, "\u00B0C"},
             {"Sleep Temp", 100.0f, 250.0f, 150.0f, 5.0f, 0, "\u00B0C"},
-            {"Stand-by after", 1, 30, 5, 1, 0, "min"},
+            {"Turn off after", 1, 30, 5, 1, 0, "min"},
             {"Beeper", 0, 1, 0, 1, 0, "bool"},
         };
 
