@@ -3,6 +3,10 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.3]
+### Change
+- Update sleep pin: PB13 -> PB15
+
 ## [1.0.2]
 ### Fix
 - Minor UI adjustment
