@@ -15,12 +15,12 @@ jobs:
               with:
                   fetch-depth: 0
 
-            - name: Read version
+            - name: Read version from CHANGELOG.md
               id: version
               run: |
-                  VERSION=$(tr -d '[:space:]' < version.txt)
+                  VERSION=$(grep -m1 -E '^## \[[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | sed -E 's/^## \[([^]]+)\].*/\1/')
                   if [ -z "$VERSION" ]; then
-                    echo "version.txt is empty" >&2
+                    echo "No version heading like '## [1.2.0]' found in CHANGELOG.md" >&2
                     exit 1
                   fi
                   echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
