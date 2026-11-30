@@ -133,6 +133,15 @@ void Iron::heaterCheck()
     }
 }
 
+void Iron::standByCheck()
+{
+    if (millis() >= this->standByAfterMs && this->standByAfterActive)
+    {
+        this->off();
+        this->standByAfterActive = false;
+    }
+}
+
 bool Iron::tipCoeffsCalculation()
 {
     double mv[CAL_NPOINTS];
@@ -175,7 +184,7 @@ void Iron::init(bool loadSavedSettings)
         this->loadSettings();
     }
 
-    this->sleedEnabled = loadSavedSettings;
+    this->sleedActive = loadSavedSettings;
 
     this->applySettings();
     this->readTemp();
@@ -188,13 +197,14 @@ void Iron::initCal()
 {
     this->minTemp = this->configuration.calPoints[this->tip][0].tempC - 50;
     this->maxTemp = this->configuration.calPoints[this->tip][CAL_NPOINTS - 1].tempC + 50;
-    this->sleedEnabled = false;
+    this->sleedActive = false;
 }
 
 void Iron::run()
 {
     this->readTemp();
     this->heaterCheck();
+    this->standByCheck();
     this->runPID();
 }
 
@@ -226,6 +236,7 @@ void Iron::toggle()
 {
     switch (this->getStatus())
     {
+    case STATUS_OFF:
     case STATUS_FAULT:
         this->sleep();
         break;
@@ -239,14 +250,21 @@ void Iron::toggle()
     }
 }
 
-void Iron::setSleepEnabled(bool enabled)
+void Iron::setStandByAfterMs()
 {
-    this->sleedEnabled = enabled;
+    uint8_t minutes = (uint8_t)this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::STAND_BY_MIN_SET).value;
+    this->standByAfterMs = millis() + minutes * 60 * 1000;
+    this->standByAfterActive = true;
+}
+
+void Iron::setSleepActive(bool enabled)
+{
+    this->sleedActive = enabled;
 }
 
 void Iron::sleep()
 {
-    if (!this->sleedEnabled)
+    if (!this->sleedActive)
     {
         return;
     }
@@ -256,17 +274,18 @@ void Iron::sleep()
         this->setTargetTemp(this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::SLEEP_TEMP_SET).value);
         this->setStatus(Iron::Status::STATUS_SLEEP);
         this->playTone(SoundEvent::SOUND_HEATER_OFF);
+        this->setStandByAfterMs();
     }
 }
 
 void Iron::wake()
 {
-    if (!this->sleedEnabled)
+    if (!this->sleedActive)
     {
         return;
     }
 
-    if (this->getStatus() == Iron::Status::STATUS_SLEEP)
+    if (this->status == Status::STATUS_SLEEP || this->status == Status::STATUS_OFF)
     {
         this->on();
     }
@@ -277,6 +296,7 @@ void Iron::off()
     this->setTargetTemp(this->wakeTemp);
     this->setStatus(Status::STATUS_OFF);
     this->playTone(SoundEvent::SOUND_HEATER_OFF);
+    this->standByAfterActive = false;
 }
 
 void Iron::on()
@@ -284,6 +304,7 @@ void Iron::on()
     this->setTargetTemp(this->wakeTemp);
     this->setStatus(Status::STATUS_HEATING);
     this->playTone(SoundEvent::SOUND_HEATER_ON);
+    this->standByAfterActive = false;
 }
 
 void Iron::setTip(uint8_t tip)
@@ -454,7 +475,7 @@ void Iron::incTargetTemp(float step)
         this->targetTemp = this->maxTemp;
     }
 
-    if (this->sleedEnabled)
+    if (this->sleedActive)
     {
         this->wakeTemp = this->targetTemp;
     }
@@ -483,7 +504,7 @@ void Iron::decTargetTemp(float step)
         this->targetTemp = this->minTemp;
     }
 
-    if (this->sleedEnabled)
+    if (this->sleedActive)
     {
         this->wakeTemp = this->targetTemp;
     }

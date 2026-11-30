@@ -3,7 +3,6 @@
 #include <UI/UserInterface.h>
 #include <RotaryEncoder.h>
 #include <OneButton.h>
-#include <U8g2lib.h>
 
 #define HEATER_OUPUT_PIN PA8
 #define HEATER_TEMP_PIN PB1

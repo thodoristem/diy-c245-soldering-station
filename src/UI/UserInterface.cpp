@@ -159,7 +159,7 @@ void UserInterface::onPress()
                 case 0:
                     this->selectView(View::MENU);
                     this->iron->off();
-                    this->iron->setSleepEnabled(false);
+                    this->iron->setSleepActive(false);
                     break;
                 case 1:
                     this->iron->on();
