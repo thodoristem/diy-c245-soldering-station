@@ -390,10 +390,10 @@ void UserInterface::showDashboard()
     this->lcd->setDrawColor(1);
 
     // Iron target temp pregress bar
-    this->drawProgressBar(0, 15, 12, this->lcd->getHeight() - 15, this->iron->getTargetTempPct());
+    this->drawProgressBar(0, 15, 6, this->lcd->getHeight() - 15, this->iron->getTargetTempPct());
 
     // Iron current temp pregress bar
-    // this->drawProgressBar(6, 15, 6, this->lcd->getHeight() - 15, this->iron->getHeaterTempPct());
+    this->drawProgressBar(5, 15, 6, this->lcd->getHeight() - 15, this->iron->getHeaterTempPct());
 
     // Iron Status
     String status;
@@ -432,7 +432,7 @@ void UserInterface::showDashboard()
         this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 28 - 7, 7, 10, 2, this->selectedOption == 0);
 
     // Top Line
-    this->lcd->drawHLine(12, 15, this->lcd->getWidth() - 23);
+    this->lcd->drawHLine(11, 15, this->lcd->getWidth() - 23);
 
     // Temp target option
     char ironTargetTemp[7];
@@ -440,8 +440,8 @@ void UserInterface::showDashboard()
     this->drawOption(
         String(ironTargetTemp),
         u8g2_font_spleen6x12_mf,
-        14, this->lcd->getHeight() / 2 - 8,
-        10, 1, this->selectedOption == 1);
+        12, this->lcd->getHeight() / 2 - 8,
+        12, 1, this->selectedOption == 1);
 
     // Tip select
     char ironTip[7];
@@ -449,8 +449,8 @@ void UserInterface::showDashboard()
     this->drawOption(
         String(ironTip),
         u8g2_font_spleen6x12_mf,
-        14, this->lcd->getHeight() / 2 + 6,
-        10, 1, this->selectedOption == 2);
+        12, this->lcd->getHeight() / 2 + 6,
+        12, 1, this->selectedOption == 2);
 
     // Current Iron Temp
     char ironTemp[4];
@@ -469,8 +469,9 @@ void UserInterface::showDashboard()
     this->lcd->setFontPosTop();
     this->lcd->setFont(u8g2_font_spleen6x12_mf);
     this->lcd->drawUTF8(this->lcd->getWidth() - 25, this->lcd->getHeight() / 2 - 10, "\u00B0C");
-    this->lcd->drawVLine(this->lcd->getWidth() - ironTempWidth - 25, 16, 30);
-    this->lcd->drawHLine(12, 14 + 32, this->lcd->getWidth() - 23);
+
+    this->lcd->drawVLine(this->lcd->getWidth() - ironTempWidth - 28, 16, 30);
+    this->lcd->drawHLine(11, 14 + 32, this->lcd->getWidth() - 23);
 
     // Temp Presets
     char tempPreset[6];
@@ -480,16 +481,16 @@ void UserInterface::showDashboard()
         this->drawOption(
             String(tempPreset),
             u8g2_font_spleen6x12_mf,
-            (this->lcd->getWidth() - this->lcd->getUTF8Width(tempPreset)) / 2 - (this->lcd->getUTF8Width(tempPreset) + 13) * (1 - preset) - 2,
+            (this->lcd->getWidth() - this->lcd->getUTF8Width(tempPreset) - 1) / 2 - (this->lcd->getUTF8Width(tempPreset) + 13) * (1 - preset) - 2,
             this->lcd->getHeight() - 9,
             10, 2, this->selectedOption == preset + 3);
     }
 
     // Top Line
-    this->lcd->drawHLine(12, this->lcd->getHeight() - 1, this->lcd->getWidth() - 23);
+    this->lcd->drawHLine(11, this->lcd->getHeight() - 1, this->lcd->getWidth() - 23);
 
     // Iron pwm output pregress bar
-    this->drawProgressBar(this->lcd->getWidth() - 11, 15, 11, this->lcd->getHeight() - 15, this->iron->getHeaterOutputPct());
+    this->drawProgressBar(this->lcd->getWidth() - 12, 15, 12, this->lcd->getHeight() - 15, this->iron->getHeaterOutputPct());
 }
 
 void UserInterface::showSettingsMenu()
@@ -644,7 +645,7 @@ void UserInterface::showExitSettingsPage()
         this->viewInit = false;
     }
 
-    this->drawTitle("Exit");
+    this->drawTitle("EXIT");
 
     this->lcd->setFont(u8g2_font_spleen6x12_mf);
     this->lcd->setFontPosCenter();

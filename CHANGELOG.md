@@ -3,6 +3,10 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.2]
+### Fix
+- Minor UI adjustment
+
 ## [1.0.1]
 ### Fix
 - Minor logic fix in UI
