@@ -1,38 +1,95 @@
-name: Firmware Release
+name: Auto Release
+
 on:
     push:
-        tags: ["v*"]
+        branches: [main]
+
 permissions:
     contents: write
+
 jobs:
     release:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - name: Read version
+              id: version
+              run: |
+                  VERSION=$(tr -d '[:space:]' < version.txt)
+                  if [ -z "$VERSION" ]; then
+                    echo "version.txt is empty" >&2
+                    exit 1
+                  fi
+                  echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+                  echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+
+            - name: Skip if release exists
+              id: check
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  TAG: ${{ steps.version.outputs.tag }}
+              run: |
+                  if gh release view "$TAG" > /dev/null 2>&1; then
+                    echo "exists=true" >> "$GITHUB_OUTPUT"
+                    echo "Release $TAG already exists, skipping."
+                  else
+                    echo "exists=false" >> "$GITHUB_OUTPUT"
+                  fi
+
             - uses: actions/cache@v4
+              if: steps.check.outputs.exists == 'false'
               with:
                   path: |
                       ~/.cache/pip
                       ~/.platformio/.cache
                   key: ${{ runner.os }}-pio
+
             - uses: actions/setup-python@v5
+              if: steps.check.outputs.exists == 'false'
               with:
                   python-version: "3.11"
+
             - name: Install PlatformIO Core
+              if: steps.check.outputs.exists == 'false'
               run: pip install --upgrade platformio
+
+            - name: Extract changelog notes
+              if: steps.check.outputs.exists == 'false'
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
+              run: |
+                  awk -v ver="$VERSION" '
+                    /^## / {
+                      if (found) exit
+                      if ($0 ~ "^## \\[?" ver "\\]?$") found = 1
+                      next
+                    }
+                    found { print }
+                  ' CHANGELOG.md > release-notes.md
+                  if [ ! -s release-notes.md ]; then
+                    echo "No CHANGELOG.md entry for version $VERSION" >&2
+                    exit 1
+                  fi
+
             - name: Build all environments
+              if: steps.check.outputs.exists == 'false'
               run: pio run
-            - name: Stage firmware
+
+            - name: Create release with firmware
+              if: steps.check.outputs.exists == 'false'
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  TAG: ${{ steps.version.outputs.tag }}
               run: |
                   mkdir -p dist
                   for bin in .pio/build/*/firmware.bin; do
                     env_name=$(basename "$(dirname "$bin")")
-                    cp "$bin" "dist/firmware-${env_name}-${GITHUB_REF_NAME}.bin"
+                    cp "$bin" "dist/firmware-${env_name}-${TAG}.bin"
                   done
-            - name: Create release with firmware
-              env:
-                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-              run: |
-                  gh release create "$GITHUB_REF_NAME" dist/*.bin \
-                    --title "Firmware $GITHUB_REF_NAME" \
-                    --generate-notes
+                  gh release create "$TAG" dist/*.bin \
+                    --target "$GITHUB_SHA" \
+                    --title "Firmware $TAG" \
+                    --notes-file release-notes.md
