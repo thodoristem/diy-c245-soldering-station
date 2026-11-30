@@ -1,0 +1,44 @@
+name: Build Firmware on Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/.cache
+          key: ${{ runner.os }}-pio
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO Core
+        run: pip install --upgrade platformio
+
+      - name: Build all environments
+        run: pio run
+
+      - name: Upload firmware to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          for bin in .pio/build/*/firmware.bin; do
+            env_name=$(basename "$(dirname "$bin")")
+            cp "$bin" "firmware-${env_name}-${TAG}.bin"
+            gh release upload "$TAG" "firmware-${env_name}-${TAG}.bin" --clobber
+          done
