@@ -383,6 +383,7 @@ void UserInterface::showDashboard()
         this->selectedLevel = SelectLevel::OPTION_EDIT;
         this->maxOptionCount = 5;
         this->selectedOption = 1;
+        this->prevSelectedOption = 0;
         this->viewInit = false;
     }
 
