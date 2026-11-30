@@ -172,6 +172,7 @@ void UserInterface::onPress()
                 }
                 break;
             case View::MENU:
+                this->prevSelectedOption = this->selectedOption;
                 switch (this->selectedOption)
                 {
                 case 0:
@@ -494,6 +495,7 @@ void UserInterface::showSettingsMenu()
 {
     if (this->viewInit)
     {
+        this->selectedOption = this->prevSelectedOption;
         this->maxOptionCount = 4;
         this->viewInit = false;
     }
