@@ -347,13 +347,13 @@ void UserInterface::showIntroMsg()
 
     this->lcd->drawRFrame(0, 0, this->lcd->getWidth(), this->lcd->getHeight(), 8);
 
-    label = String("DIY");
+    this->label = String("DIY");
     this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(label.c_str()) / 2, yOffset, label.c_str());
-    label = String("C245/T12");
+    this->label = String("C245/T12");
     this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(label.c_str()) / 2, 13 + yOffset, label.c_str());
-    label = String("SOLDERING STATION");
+    this->label = String("SOLDERING STATION");
     this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(label.c_str()) / 2, 13 * 2 + yOffset, label.c_str());
-    label = String("By T.Temourtzidis");
+    this->label = String("By T.Temourtzidis");
     this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(label.c_str()) / 2, 13 * 3 + yOffset, label.c_str());
 
     this->lcd->sendBuffer();
@@ -581,7 +581,6 @@ void UserInterface::showCalPointsSettingsPage()
 
     this->drawTitle("TIP-" + String(this->iron->getTip() + 1) + " CALIB.");
     bool selected = false;
-    String label;
     uint8_t index = 0;
     int xOffset = 2;
     int yOffset = 22;
@@ -591,15 +590,15 @@ void UserInterface::showCalPointsSettingsPage()
         index = i - 1;
         selected = (this->selectedView != View::MENU && this->selectedView != View::DASHBOARD) && this->selectedOption == i;
 
-        label = String((int)this->iron->getCalPoint(index).tempC) + "C:";
+        this->label = String((int)this->iron->getCalPoint(index).tempC) + "C:";
 
         if (this->selectedOption == i && this->selectedLevel == OPTION_EDIT)
         {
-            label += String((int)(this->iron->getTargetTemp() - this->iron->getCalPoint(index).tempC));
+            this->label += String((int)(this->iron->getTargetTemp() - this->iron->getCalPoint(index).tempC));
         }
         else
         {
-            label += String(this->iron->getCalPoint(index).mV, 3) + "mV";
+            this->label += String(this->iron->getCalPoint(index).mV, 3) + "mV";
         }
 
         if (selected)
@@ -626,13 +625,13 @@ void UserInterface::showCalPointsSettingsPage()
 
     this->lcd->drawRFrame(this->lcd->getWidth() - 35 - 5, yOffset, 35 + 2, 36, 4);
 
-    label = String((int)this->iron->getHeaterTemp()) + "C";
+    this->label = String((int)this->iron->getHeaterTemp()) + "C";
     this->lcd->drawStr(this->lcd->getWidth() - this->lcd->getStrWidth(label.c_str()) - 6, yOffset + 3, label.c_str());
 
-    label = String(this->iron->getHeaterTempMV(), (this->iron->getHeaterTempMV() > 10) ? 2 : 3);
+    this->label = String(this->iron->getHeaterTempMV(), (this->iron->getHeaterTempMV() > 10) ? 2 : 3);
     this->lcd->drawStr(this->lcd->getWidth() - this->lcd->getStrWidth(label.c_str()) - 6, yOffset + 13, label.c_str());
 
-    label = String((int)this->iron->getHeaterOutputPct()) + "%";
+    this->label = String((int)this->iron->getHeaterOutputPct()) + "%";
     this->lcd->drawStr(this->lcd->getWidth() - this->lcd->getStrWidth(label.c_str()) - 6, yOffset + 23, label.c_str());
 }
 
@@ -650,19 +649,19 @@ void UserInterface::showExitSettingsPage()
     this->lcd->setFont(u8g2_font_spleen6x12_mf);
     this->lcd->setFontPosCenter();
 
-    String label = "Save & Exit";
+    this->label = "Save & Exit";
     this->drawOption(
         label, u8g2_font_spleen6x12_mf,
         2,
         22, 12, 2, this->selectedOption == 1);
 
-    label = "Just Exit";
+    this->label = "Just Exit";
     this->drawOption(
         label, u8g2_font_spleen6x12_mf,
         2,
         22 + 16, 12, 2, this->selectedOption == 2);
 
-    label = "Factory Reset";
+    this->label = "Factory Reset";
     this->drawOption(
         label, u8g2_font_spleen6x12_mf,
         2,
@@ -746,7 +745,6 @@ void UserInterface::drawLabel(String label, const uint8_t *font, uint8_t x, uint
 void UserInterface::drawSelect(Iron::SettingType settingType, uint8_t maxOptions, uint8_t maxOptionsVisible, uint8_t xOffset, uint8_t yOffset)
 {
     bool selected = false;
-    String label;
     uint8_t index = 0;
     uint8_t decPlaces = 0;
     float value = 0.0f;
@@ -758,29 +756,29 @@ void UserInterface::drawSelect(Iron::SettingType settingType, uint8_t maxOptions
         selected = (this->selectedView != View::MENU && this->selectedView != View::DASHBOARD) && this->selectedOption == i;
         decPlaces = this->iron->getSetting(settingType, index).decPlaces;
         value = this->iron->getSetting(settingType, index).value;
-        label = String(this->iron->getSetting(settingType, index).label) + String(":");
+        this->label = String(this->iron->getSetting(settingType, index).label) + String(":");
         unit = String(this->iron->getSetting(settingType, index).unit);
 
         if (strcmp(unit.c_str(), "tip") == 0)
         {
-            label += "TIP-" + String((int)(value + 1));
+            this->label += "TIP-" + String((int)(value + 1));
         }
         else if (strcmp(unit.c_str(), "bool") == 0)
         {
-            label += String((value == 1) ? "ON" : "OFF");
+            this->label += String((value == 1) ? "ON" : "OFF");
         }
         else if (strcmp(unit.c_str(), "pmode") == 0)
         {
             switch ((QuickPID::pMode)value)
             {
             case QuickPID::pMode::pOnError:
-                label += "ON ERROR";
+                this->label += "ON ERROR";
                 break;
             case QuickPID::pMode::pOnMeas:
-                label += "ON MEAS";
+                this->label += "ON MEAS";
                 break;
             case QuickPID::pMode::pOnErrorMeas:
-                label += "ON ERROR+MEAS";
+                this->label += "ON ERROR+MEAS";
                 break;
             }
         }
@@ -789,10 +787,10 @@ void UserInterface::drawSelect(Iron::SettingType settingType, uint8_t maxOptions
             switch ((QuickPID::dMode)value)
             {
             case QuickPID::dMode::dOnError:
-                label += "ON ERROR";
+                this->label += "ON ERROR";
                 break;
             case QuickPID::dMode::dOnMeas:
-                label += "ON MEAS";
+                this->label += "ON MEAS";
                 break;
             }
         }
@@ -801,23 +799,23 @@ void UserInterface::drawSelect(Iron::SettingType settingType, uint8_t maxOptions
             switch ((QuickPID::iAwMode)value)
             {
             case QuickPID::iAwMode::iAwCondition:
-                label += "CONDITION";
+                this->label += "CONDITION";
                 break;
             case QuickPID::iAwMode::iAwClamp:
-                label += "CLAMP";
+                this->label += "CLAMP";
                 break;
             case QuickPID::iAwMode::iAwOff:
-                label += "OFF";
+                this->label += "OFF";
                 break;
             }
         }
         else if (decPlaces == 0)
         {
-            label += String((int)(value)) + unit;
+            this->label += String((int)(value)) + unit;
         }
         else
         {
-            label += String(value, decPlaces) + unit;
+            this->label += String(value, decPlaces) + unit;
         }
 
         if (selected)

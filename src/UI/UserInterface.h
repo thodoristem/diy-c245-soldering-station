@@ -38,6 +38,7 @@ private:
 
     bool viewInit = false;
 
+    String label;
     uint8_t prevSelectedOption = 0;
     uint8_t selectedOption = 0;
     uint8_t optionOffset = 0;
