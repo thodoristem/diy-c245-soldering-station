@@ -336,7 +336,6 @@ void UserInterface::incOptionOffset(uint8_t max)
 
 void UserInterface::showIntroMsg()
 {
-    String label;
     const uint8_t yOffset = (this->lcd->getHeight() - 13 * 4) / 2;
 
     this->lcd->setFont(u8g2_font_spleen6x12_mf);
@@ -348,13 +347,13 @@ void UserInterface::showIntroMsg()
     this->lcd->drawRFrame(0, 0, this->lcd->getWidth(), this->lcd->getHeight(), 8);
 
     this->label = String("DIY");
-    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(label.c_str()) / 2, yOffset, label.c_str());
+    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, yOffset, this->label.c_str());
     this->label = String("C245/T12");
-    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(label.c_str()) / 2, 13 + yOffset, label.c_str());
+    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, 13 + yOffset, this->label.c_str());
     this->label = String("SOLDERING STATION");
-    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(label.c_str()) / 2, 13 * 2 + yOffset, label.c_str());
+    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, 13 * 2 + yOffset, this->label.c_str());
     this->label = String("By T.Temourtzidis");
-    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(label.c_str()) / 2, 13 * 3 + yOffset, label.c_str());
+    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, 13 * 3 + yOffset, this->label.c_str());
 
     this->lcd->sendBuffer();
 

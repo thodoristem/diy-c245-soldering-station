@@ -14,8 +14,9 @@ Iron::Iron(
     this->beeperPin = beeperPin;
     this->invertedOutput = invertedOutput;
 
-    analogWriteFrequency(PWM_FREQ);
     analogReadResolution(ADC_BITS);
+
+    analogWriteFrequency(PWM_FREQ);
     analogWriteResolution(PWM_BITS);
 
     pinMode(this->heaterTempPin, INPUT);
