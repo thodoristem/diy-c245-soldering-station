@@ -2,7 +2,6 @@
 #include <Wire.h>
 #include <at24c256.h>
 #include <curveFitting.h>
-#include <time.h>
 
 Iron::Iron(
     uint8_t heaterOutputPin,
