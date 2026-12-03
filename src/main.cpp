@@ -15,7 +15,8 @@
 #define ENC_BTN_CLICK_MS 0
 #define ENC_BTN_LONG_PRESS_MS 1000
 
-#define SLEEP_SENSE_PIN PB15
+// #define SLEEP_SENSE_PIN PB15
+#define SLEEP_SENSE_PIN PB13
 #define SLEEP_DEBOUNCE_MS 50
 #define SLEEP_LONG_PRESS_MS 1
 
@@ -65,8 +66,8 @@ void onEncoderPress()
 
 void setup()
 {
-    iron.init();
     ui.init();
+    iron.init();
 
     sleepSense.setup(SLEEP_SENSE_PIN, INPUT, true);
     sleepSense.setDebounceMs(SLEEP_DEBOUNCE_MS);
@@ -102,6 +103,6 @@ void loop()
         break;
     }
 
-    iron.run();
     ui.run();
+    iron.run();
 }

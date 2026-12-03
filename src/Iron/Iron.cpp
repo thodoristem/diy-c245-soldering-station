@@ -2,6 +2,7 @@
 #include <Wire.h>
 #include <at24c256.h>
 #include <curveFitting.h>
+#include <time.h>
 
 Iron::Iron(
     uint8_t heaterOutputPin,
@@ -128,22 +129,21 @@ void Iron::heaterCheck()
             this->playTone(SoundEvent::SOUND_ERROR);
         }
 
-        // Start a new observation window.
         this->heaterCheckStart = millis();
         this->heaterCheckTemp = this->getHeaterTemp();
     }
 }
 
-void Iron::standByCheck()
+void Iron::offTimerCheck()
 {
-    if (millis() >= this->standByAfterMs && this->standByAfterActive)
+    if (millis() >= this->offTimerMs && this->offTimerActive)
     {
         this->off();
-        this->standByAfterActive = false;
+        this->offTimerActive = false;
     }
 }
 
-bool Iron::tipCoeffsCalculation()
+bool Iron::calculateCoeffs()
 {
     double mv[CAL_NPOINTS];
     double t[CAL_NPOINTS];
@@ -198,14 +198,14 @@ void Iron::initCal()
 {
     this->minTemp = this->configuration.calPoints[this->tip][0].tempC - 50;
     this->maxTemp = this->configuration.calPoints[this->tip][CAL_NPOINTS - 1].tempC + 50;
-    this->sleedActive = false;
+    this->setSleepActive(false);
 }
 
 void Iron::run()
 {
     this->readTemp();
     this->heaterCheck();
-    this->standByCheck();
+    this->offTimerCheck();
     this->runPID();
 }
 
@@ -251,16 +251,36 @@ void Iron::toggle()
     }
 }
 
-void Iron::setStandByAfterMs()
+void Iron::calculateOffTimer()
 {
     uint8_t minutes = (uint8_t)this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::STAND_BY_MIN_SET).value;
-    this->standByAfterMs = millis() + minutes * 60 * 1000;
-    this->standByAfterActive = true;
+    this->offTimerMs = millis() + minutes * 60 * 1000;
+    this->offTimerActive = true;
+}
+
+unsigned long Iron::getOffTimerDiffMs()
+{
+    return (this->offTimerActive) ? this->offTimerMs - millis() : 0;
+}
+
+char *Iron::getOffTimerDiffText()
+{
+    static char timer[5];
+    unsigned long totalSec = this->getOffTimerDiffMs() / 1000;
+    unsigned int m = totalSec / 60;
+    unsigned int s = totalSec % 60;
+    sprintf(timer, "%02u:%02u", m, s);
+    return timer;
 }
 
 void Iron::setSleepActive(bool enabled)
 {
     this->sleedActive = enabled;
+}
+
+bool Iron::isOffTimerActive()
+{
+    return this->offTimerActive;
 }
 
 void Iron::sleep()
@@ -275,7 +295,7 @@ void Iron::sleep()
         this->setTargetTemp(this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::SLEEP_TEMP_SET).value);
         this->setStatus(Iron::Status::STATUS_SLEEP);
         this->playTone(SoundEvent::SOUND_HEATER_OFF);
-        this->setStandByAfterMs();
+        this->calculateOffTimer();
     }
 }
 
@@ -297,7 +317,7 @@ void Iron::off()
     this->setTargetTemp(this->wakeTemp);
     this->setStatus(Status::STATUS_OFF);
     this->playTone(SoundEvent::SOUND_HEATER_OFF);
-    this->standByAfterActive = false;
+    this->offTimerActive = false;
 }
 
 void Iron::on()
@@ -305,7 +325,7 @@ void Iron::on()
     this->setTargetTemp(this->wakeTemp);
     this->setStatus(Status::STATUS_HEATING);
     this->playTone(SoundEvent::SOUND_HEATER_ON);
-    this->standByAfterActive = false;
+    this->offTimerActive = false;
 }
 
 void Iron::setTip(uint8_t tip)
@@ -572,7 +592,7 @@ void Iron::applySettings()
     this->pid->SetControllerDirection(QuickPID::Action::direct);
     this->pid->SetMode(QuickPID::Control::automatic);
     this->pid->SetSampleTimeUs(PID_SAMPLES_TIME_US);
-    this->tipCoeffsCalculation();
+    this->calculateCoeffs();
 }
 
 bool Iron::saveSettings()

@@ -144,7 +144,7 @@ private:
             {"Max Output", 10.0f, 90.0f, 90.0f, 1.0f, 0, "%"},
             {"Initial Temp", 150.0f, 400.0f, 300.0f, 5.0f, 0, "\u00B0C"},
             {"Sleep Temp", 100.0f, 250.0f, 150.0f, 5.0f, 0, "\u00B0C"},
-            {"Off after", 1, 30, 5, 1, 0, "min"},
+            {"Turn off after", 1, 30, 5, 1, 0, "'"},
             {"Beeper", 0, 1, 0, 1, 0, "bool"},
         };
 
@@ -273,8 +273,8 @@ private:
     float targetTemp = 0.0f;
     float wakeTemp = 0.0f;
     bool sleedActive = true;
-    unsigned long standByAfterMs = 0;
-    bool standByAfterActive = false;
+    bool offTimerActive = false;
+    unsigned long offTimerMs = 0;
 
     bool tempMeasureActive = false;
     unsigned long tempMeasureStart = 0;
@@ -296,10 +296,11 @@ private:
     void runPID();
     void readTemp();
     void heaterCheck();
-    void standByCheck();
+    void offTimerCheck();
     void heaterOutputUpdate();
     void heaterOutputOff();
-    void setStandByAfterMs();
+    void calculateOffTimer();
+    bool calculateCoeffs();
 
 public:
     Iron(
@@ -310,16 +311,12 @@ public:
 
     static float readVoltage(uint8_t pin, int samples, int settleTimeUs, float vRef);
 
-    bool tipCoeffsCalculation();
-
     void init();
     void init(bool loadSavedSettings);
     void initCal();
     void run();
 
     void toggle();
-
-    void setSleepActive(bool active);
     void sleep();
     void wake();
     void off();
@@ -334,6 +331,11 @@ public:
     void setStatus(Status status);
 
     void playTone(SoundEvent event);
+
+    unsigned long getOffTimerDiffMs();
+    char *getOffTimerDiffText();
+    void setSleepActive(bool active);
+    bool isOffTimerActive();
 
     float getHeaterOutput();
     float getHeaterOutputPct();

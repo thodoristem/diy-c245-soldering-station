@@ -232,16 +232,17 @@ void UserInterface::onPress()
             switch (this->selectedView)
             {
             case View::DASHBOARD:
-                if (this->selectedOption == 2)
+                if (this->selectedOption == 2) // Tip select
                 {
-                    this->iron->applySettings();
                     this->iron->off();
+                    this->iron->applySettings();
                     this->iron->sleep();
                 }
                 break;
             case View::PAGE_CAL_POINTS:
+                this->iron->off();
                 this->iron->setCalPointMv(this->selectedOption - 1, this->iron->getHeaterTempMV());
-                this->iron->init(false);
+                this->iron->applySettings();
                 break;
             default:
                 break;
@@ -395,7 +396,7 @@ void UserInterface::showDashboard()
     this->drawProgressBar(5, 15, 6, this->lcd->getHeight() - 15, this->iron->getHeaterTempPct());
 
     // Iron Status
-    String status;
+    static String status;
     switch (this->iron->getStatus())
     {
     case Iron::Status::STATUS_HEATING:
@@ -417,7 +418,7 @@ void UserInterface::showDashboard()
         0, 7, 10, 2, false);
 
     // Current Iron Output %
-    char ironOutput[5];
+    static char ironOutput[5];
     sprintf(ironOutput, "%3d%%", (int)this->iron->getHeaterOutputPct());
     this->drawLabel(
         String(ironOutput),
@@ -426,15 +427,24 @@ void UserInterface::showDashboard()
 
     // Open settings menu
     this->drawOption(
-        String("MENU"),
+        String("M"),
         u8g2_font_spleen6x12_mf,
-        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 28 - 7, 7, 10, 2, this->selectedOption == 0);
+        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 10 - 7, 7, 10, 2, this->selectedOption == 0);
+
+    // Show off timer
+    if (this->iron->isOffTimerActive())
+    {
+        this->drawLabel(
+            String(this->iron->getOffTimerDiffText()),
+            u8g2_font_spleen6x12_mf,
+            (this->lcd->getWidth() - 6 * 5) / 2 - 2, 7, 10, 2, false);
+    }
 
     // Top Line
     this->lcd->drawHLine(11, 15, this->lcd->getWidth() - 23);
 
     // Temp target option
-    char ironTargetTemp[7];
+    static char ironTargetTemp[7];
     sprintf(ironTargetTemp, "%3d\u00B0C", (int)this->iron->getTargetTemp());
     this->drawOption(
         String(ironTargetTemp),
@@ -443,7 +453,7 @@ void UserInterface::showDashboard()
         12, 1, this->selectedOption == 1);
 
     // Tip select
-    char ironTip[7];
+    static char ironTip[7];
     sprintf(ironTip, "TIP-%d", (int)(this->iron->getSetting(Iron::SettingType::GENERAL_SETTINGS, Iron::GeneralSettings::TIP_SET).value + 1));
     this->drawOption(
         String(ironTip),
@@ -452,7 +462,7 @@ void UserInterface::showDashboard()
         12, 1, this->selectedOption == 2);
 
     // Current Iron Temp
-    char ironTemp[4];
+    static char ironTemp[4];
     if (this->iron->getStatus() == Iron::Status::STATUS_FAULT)
     {
         sprintf(ironTemp, "---");
@@ -473,7 +483,7 @@ void UserInterface::showDashboard()
     this->lcd->drawHLine(11, 14 + 32, this->lcd->getWidth() - 23);
 
     // Temp Presets
-    char tempPreset[6];
+    static char tempPreset[6];
     for (uint8_t preset = 0; preset < 3; preset++)
     {
         sprintf(tempPreset, "%03dC", (int)this->iron->getTargetTempPreset(preset));
