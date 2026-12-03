@@ -4,8 +4,8 @@ All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.0.1]
-### Off timer dislay
-- Show off timer in dashboard when on sleep
+### Turn-Off timer dislay
+- Show turn-off timer in dashboard when on sleep
 
 ## [1.0.0]
 ### Initial Release
