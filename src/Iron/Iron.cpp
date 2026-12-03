@@ -19,9 +19,9 @@ Iron::Iron(
     analogWriteFrequency(PWM_FREQ);
     analogWriteResolution(PWM_BITS);
 
-    pinMode(this->heaterTempPin, INPUT);
-    pinMode(this->heaterOutputPin, OUTPUT);
-    pinMode(this->beeperPin, OUTPUT);
+    pinMode(this->heaterTempPin, PinMode::INPUT);
+    pinMode(this->heaterOutputPin, PinMode::OUTPUT);
+    pinMode(this->beeperPin, PinMode::OUTPUT);
 
     this->pid = new QuickPID(&this->heaterTemp, &this->heaterOutput, &this->targetTemp);
 }

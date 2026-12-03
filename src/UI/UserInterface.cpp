@@ -347,13 +347,13 @@ void UserInterface::showIntroMsg()
 
     this->lcd->drawRFrame(0, 0, this->lcd->getWidth(), this->lcd->getHeight(), 8);
 
-    this->label = String("DIY");
+    this->label = String("DIY C245/T12");
     this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, yOffset, this->label.c_str());
-    this->label = String("C245/T12");
-    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, 13 + yOffset, this->label.c_str());
     this->label = String("SOLDERING STATION");
-    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, 13 * 2 + yOffset, this->label.c_str());
+    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, 13 + yOffset, this->label.c_str());
     this->label = String("By T.Temourtzidis");
+    this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, 13 * 2 + yOffset, this->label.c_str());
+    this->label = String(FIRMWARE_VERSION);
     this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, 13 * 3 + yOffset, this->label.c_str());
 
     this->lcd->sendBuffer();
@@ -400,16 +400,16 @@ void UserInterface::showDashboard()
     switch (this->iron->getStatus())
     {
     case Iron::Status::STATUS_HEATING:
-        status = "HEATING";
-        break;
-    case Iron::Status::STATUS_FAULT:
-        status = "NO TIP";
+        status = "HEATER ON";
         break;
     case Iron::Status::STATUS_OFF:
-        status = "OFF";
+        status = "HEATER OFF";
         break;
     case Iron::Status::STATUS_SLEEP:
         status = "SLEEP";
+        break;
+    case Iron::Status::STATUS_FAULT:
+        status = "NO TIP";
         break;
     }
     this->drawLabel(
@@ -474,12 +474,12 @@ void UserInterface::showDashboard()
     this->lcd->setFont(u8g2_font_spleen16x32_mn);
     uint8_t ironTempWidth = this->lcd->getUTF8Width(ironTemp);
     this->lcd->setFontPosCenter();
-    this->lcd->drawUTF8(this->lcd->getWidth() - ironTempWidth - 23, this->lcd->getHeight() / 2, ironTemp);
+    this->lcd->drawUTF8(this->lcd->getWidth() - ironTempWidth - 26, this->lcd->getHeight() / 2, ironTemp);
     this->lcd->setFontPosTop();
     this->lcd->setFont(u8g2_font_spleen6x12_mf);
-    this->lcd->drawUTF8(this->lcd->getWidth() - 25, this->lcd->getHeight() / 2 - 10, "\u00B0C");
+    this->lcd->drawUTF8(this->lcd->getWidth() - 28, this->lcd->getHeight() / 2 - 10, "\u00B0C");
 
-    this->lcd->drawVLine(this->lcd->getWidth() - ironTempWidth - 28, 16, 30);
+    // this->lcd->drawVLine(this->lcd->getWidth() - ironTempWidth - 28, 16, 30);
     this->lcd->drawHLine(11, 14 + 32, this->lcd->getWidth() - 23);
 
     // Temp Presets
@@ -542,7 +542,7 @@ void UserInterface::showGeneralSettingsPage()
     }
 
     this->drawTitle("GENERAL");
-    this->drawSelect(Iron::SettingType::GENERAL_SETTINGS, GENERAL_SETTINGS_COUNT, this->maxOptionsVisible, 2, 22);
+    this->drawSelectList(Iron::SettingType::GENERAL_SETTINGS, GENERAL_SETTINGS_COUNT, this->maxOptionsVisible, 2, 22);
 }
 
 void UserInterface::showPIDSettingsPage()
@@ -556,7 +556,7 @@ void UserInterface::showPIDSettingsPage()
     }
 
     this->drawTitle("PID TUNING");
-    this->drawSelect(Iron::SettingType::PID_SETTINGS, PID_SETTINGS_COUNT, this->maxOptionsVisible, 2, 22);
+    this->drawSelectList(Iron::SettingType::PID_SETTINGS, PID_SETTINGS_COUNT, this->maxOptionsVisible, 2, 22);
 }
 
 void UserInterface::showOpAmpSettingsPage()
@@ -570,7 +570,7 @@ void UserInterface::showOpAmpSettingsPage()
     }
 
     this->drawTitle("OP-AMP");
-    this->drawSelect(Iron::SettingType::OPAMP_SETTINGS, OPAMP_SETTINGS_COUNT, this->maxOptionsVisible, 2, 22);
+    this->drawSelectList(Iron::SettingType::OPAMP_SETTINGS, OPAMP_SETTINGS_COUNT, this->maxOptionsVisible, 2, 22);
 }
 
 void UserInterface::showCalPointsSettingsPage()
@@ -702,6 +702,29 @@ void UserInterface::drawTitle(String title)
     this->lcd->drawBox(1, 1, this->lcd->getWidth() - 2, height - 1);
 }
 
+void UserInterface::drawLabel(String label, const uint8_t *font, uint8_t x, uint8_t y, uint8_t h, uint8_t p, bool inverted)
+{
+    this->lcd->setDrawColor(2);
+    this->lcd->setFont(font);
+    this->lcd->setFontPosCenter();
+
+    uint8_t w = this->lcd->getUTF8Width(label.c_str());
+    w = w + p * 2 + 1;
+
+    uint8_t height = h + p * 2;
+
+    this->lcd->drawUTF8(x + p + 1, y + 1, label.c_str());
+
+    if (inverted)
+    {
+        this->lcd->drawRBox(x, y - height / 2, w, height, 0);
+    }
+    else
+    {
+        this->lcd->drawRFrame(x, y - height / 2, w, height, 0);
+    }
+}
+
 void UserInterface::drawOption(String label, const uint8_t *font, uint8_t x, uint8_t y, uint8_t h, uint8_t p, bool selected)
 {
     this->lcd->setDrawColor(2);
@@ -728,30 +751,7 @@ void UserInterface::drawOption(String label, const uint8_t *font, uint8_t x, uin
     }
 }
 
-void UserInterface::drawLabel(String label, const uint8_t *font, uint8_t x, uint8_t y, uint8_t h, uint8_t p, bool inverted)
-{
-    this->lcd->setDrawColor(2);
-    this->lcd->setFont(font);
-    this->lcd->setFontPosCenter();
-
-    uint8_t w = this->lcd->getUTF8Width(label.c_str());
-    w = w + p * 2 + 1;
-
-    uint8_t height = h + p * 2;
-
-    this->lcd->drawUTF8(x + p + 1, y + 1, label.c_str());
-
-    if (inverted)
-    {
-        this->lcd->drawRBox(x, y - height / 2, w, height, 0);
-    }
-    else
-    {
-        this->lcd->drawRFrame(x, y - height / 2, w, height, 0);
-    }
-}
-
-void UserInterface::drawSelect(Iron::SettingType settingType, uint8_t maxOptions, uint8_t maxOptionsVisible, uint8_t xOffset, uint8_t yOffset)
+void UserInterface::drawSelectList(Iron::SettingType settingType, uint8_t maxOptions, uint8_t maxOptionsVisible, uint8_t xOffset, uint8_t yOffset)
 {
     bool selected = false;
     uint8_t index = 0;

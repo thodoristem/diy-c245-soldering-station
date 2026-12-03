@@ -3,6 +3,10 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.2]
+### Show firmware version
+- Show firmware version in starting message
+
 ## [1.0.1]
 ### Turn-Off timer display
 - Show turn-off timer in dashboard when on sleep

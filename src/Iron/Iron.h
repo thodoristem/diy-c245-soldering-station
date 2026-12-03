@@ -1,7 +1,6 @@
 #ifndef Iron_H
 #define Iron_H
 
-#include <Arduino.h>
 #include <at24c256.h>
 #include <QuickPID.h>
 
