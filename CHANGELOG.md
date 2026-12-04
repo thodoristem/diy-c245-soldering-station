@@ -3,6 +3,10 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.3]
+### Hardware & Minor ui update
+- Schematic/PCB Update & Off timer part of SLEEP label
+
 ## [1.0.2]
 ### Show firmware version
 - Show firmware version in starting message

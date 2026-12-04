@@ -407,6 +407,11 @@ void UserInterface::showDashboard()
         break;
     case Iron::Status::STATUS_SLEEP:
         status = "SLEEP";
+        // Show off timer
+        if (this->iron->isOffTimerActive())
+        {
+            status += " " + String(this->iron->getOffTimerDiffText());
+        }
         break;
     case Iron::Status::STATUS_FAULT:
         status = "NO TIP";
@@ -431,15 +436,6 @@ void UserInterface::showDashboard()
         u8g2_font_spleen6x12_mf,
         this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 10 - 7, 7, 10, 2, this->selectedOption == 0);
 
-    // Show off timer
-    if (this->iron->isOffTimerActive())
-    {
-        this->drawLabel(
-            String(this->iron->getOffTimerDiffText()),
-            u8g2_font_spleen6x12_mf,
-            (this->lcd->getWidth() - 6 * 5) / 2 - 2, 7, 10, 2, false);
-    }
-
     // Top Line
     this->lcd->drawHLine(11, 15, this->lcd->getWidth() - 23);
 
@@ -454,7 +450,10 @@ void UserInterface::showDashboard()
 
     // Tip select
     static char ironTip[7];
-    sprintf(ironTip, "TIP-%d", (int)(this->iron->getSetting(Iron::SettingType::GENERAL_SETTINGS, Iron::GeneralSettings::TIP_SET).value + 1));
+    sprintf(
+        ironTip,
+        "TIP-%d",
+        (int)(this->iron->getSetting(Iron::SettingType::GENERAL_SETTINGS, Iron::GeneralSettings::TIP_SET).value + 1));
     this->drawOption(
         String(ironTip),
         u8g2_font_spleen6x12_mf,
@@ -472,14 +471,18 @@ void UserInterface::showDashboard()
         sprintf(ironTemp, "%03d", (int)this->iron->getHeaterTemp());
     }
     this->lcd->setFont(u8g2_font_spleen16x32_mn);
-    uint8_t ironTempWidth = this->lcd->getUTF8Width(ironTemp);
     this->lcd->setFontPosCenter();
-    this->lcd->drawUTF8(this->lcd->getWidth() - ironTempWidth - 26, this->lcd->getHeight() / 2, ironTemp);
-    this->lcd->setFontPosTop();
+    this->lcd->drawUTF8(
+        this->lcd->getWidth() - this->lcd->getUTF8Width(ironTemp) - 26,
+        this->lcd->getHeight() / 2,
+        ironTemp);
     this->lcd->setFont(u8g2_font_spleen6x12_mf);
-    this->lcd->drawUTF8(this->lcd->getWidth() - 28, this->lcd->getHeight() / 2 - 10, "\u00B0C");
+    this->lcd->setFontPosTop();
+    this->lcd->drawUTF8(
+        this->lcd->getWidth() - 28,
+        this->lcd->getHeight() / 2 - 10,
+        "\u00B0C");
 
-    // this->lcd->drawVLine(this->lcd->getWidth() - ironTempWidth - 28, 16, 30);
     this->lcd->drawHLine(11, 14 + 32, this->lcd->getWidth() - 23);
 
     // Temp Presets
