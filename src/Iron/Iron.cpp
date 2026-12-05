@@ -34,7 +34,7 @@ float Iron::readVoltage(uint8_t pin, int samples, int settleTimeUs, float vRef)
 
     for (int i = 0; i < samples; i++)
     {
-        delayMicroseconds(2);
+        delayMicroseconds(5);
         total += analogRead(pin);
     }
 
@@ -189,7 +189,6 @@ void Iron::init(bool loadSavedSettings)
     this->applySettings();
     this->readTemp();
     this->off();
-    this->sleep();
     this->playTone(SoundEvent::SOUND_INIT);
 }
 

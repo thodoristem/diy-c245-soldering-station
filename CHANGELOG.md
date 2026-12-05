@@ -3,6 +3,10 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.4]
+### Fix temp read issue
+- Fix temp unstable when using T12 tips & schematic/pcb update
+
 ## [1.0.3]
 ### Hardware & Minor ui update
 - Schematic/PCB Update & Off timer part of SLEEP label
