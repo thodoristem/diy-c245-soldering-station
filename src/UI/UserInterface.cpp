@@ -168,6 +168,7 @@ void UserInterface::onPress()
                     break;
                 default:
                     this->iron->useTargetTempPreset(this->selectedOption - 3);
+                    this->iron->on();
                     break;
                 }
                 break;
@@ -232,11 +233,14 @@ void UserInterface::onPress()
             switch (this->selectedView)
             {
             case View::DASHBOARD:
-                if (this->selectedOption == 2) // Tip select
+                switch (this->selectedOption)
                 {
-                    this->iron->off();
+                case 2: // TIP Select
                     this->iron->applySettings();
-                    this->iron->sleep();
+                    break;
+                default:
+                    this->iron->off();
+                    break;
                 }
                 break;
             case View::PAGE_CAL_POINTS:
@@ -249,31 +253,6 @@ void UserInterface::onPress()
             }
             break;
         }
-    }
-}
-
-void UserInterface::onLongPress()
-{
-    switch (this->selectedView)
-    {
-    case DASHBOARD:
-        // this->selectView(View::MENU);
-        // this->iron->off();
-        // this->iron->setSleepEnabled(false);
-        this->iron->toggle();
-        break;
-    default:
-        this->selectView(View::DASHBOARD);
-        if (this->iron->saveSettings())
-        {
-            this->showMsg("Settings Saved!");
-        }
-        else
-        {
-            this->showMsg("No changes!");
-        }
-        this->iron->init();
-        break;
     }
 }
 
@@ -380,7 +359,7 @@ void UserInterface::showDashboard()
 {
     if (this->viewInit)
     {
-        this->selectedLevel = SelectLevel::OPTION_EDIT;
+        // this->selectedLevel = SelectLevel::OPTION_EDIT;
         this->maxOptionCount = 5;
         this->selectedOption = 1;
         this->prevSelectedOption = 0;
@@ -431,10 +410,12 @@ void UserInterface::showDashboard()
         this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 5, 7, 10, 2, false);
 
     // Open settings menu
+    this->label = "M";
     this->drawOption(
-        String("M"),
+        this->label,
         u8g2_font_spleen6x12_mf,
-        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - 10 - 7, 7, 10, 2, this->selectedOption == 0);
+        this->lcd->getWidth() - this->lcd->getUTF8Width(ironOutput) - this->lcd->getUTF8Width(this->label.c_str()) - 11,
+        7, 10, 2, this->selectedOption == 0);
 
     // Top Line
     this->lcd->drawHLine(11, 15, this->lcd->getWidth() - 23);
@@ -640,7 +621,7 @@ void UserInterface::showCalPointsSettingsPage()
     this->label = String((int)this->iron->getHeaterTemp()) + "C";
     this->lcd->drawStr(this->lcd->getWidth() - this->lcd->getStrWidth(label.c_str()) - 6, yOffset + 3, label.c_str());
 
-    this->label = String(this->iron->getHeaterTempMV(), (this->iron->getHeaterTempMV() > 10) ? 2 : 3);
+    this->label = String(this->iron->getHeaterTempMV(), (this->iron->getHeaterTempMV() < 0 || this->iron->getHeaterTempMV() > 10) ? 2 : 3);
     this->lcd->drawStr(this->lcd->getWidth() - this->lcd->getStrWidth(label.c_str()) - 6, yOffset + 13, label.c_str());
 
     this->label = String((int)this->iron->getHeaterOutputPct()) + "%";

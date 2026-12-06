@@ -13,12 +13,12 @@
 
 #define MAX_OUTPUT_PCT 90
 
-#define TEMP_MEASURE_SAMPLES_PER_SECOND 30
-#define TEMP_MEASURE_SAMPLES_TIME_MS 1000 / TEMP_MEASURE_SAMPLES_PER_SECOND
+#define TEMP_MEASURES_PER_SECOND 60
+#define TEMP_MEASURE_TIME_MS 1000 / TEMP_MEASURES_PER_SECOND
 #define TEMP_MEASURE_SAMPLES 30
 #define TEMP_MEASURE_SETTLE_TIME_US 600
 
-#define PID_SAMPLES_TIME_US TEMP_MEASURE_SAMPLES_TIME_MS * 1000UL
+#define PID_SAMPLES_TIME_US TEMP_MEASURE_TIME_MS * 1000UL
 
 #define HEATER_CHECK_INTERVAL_MS 2000
 #define HEATER_CHECK_MIN_TEMP_RIZE 2.0f
@@ -30,7 +30,7 @@
 #define TIP_COUNT 10
 
 #define CAL_NPOINTS 7
-#define CAL_ORDER 3
+#define CAL_ORDER 5
 #define CAL_NCOEFFS CAL_ORDER + 1
 
 #define EEPROM_MAGIC 0xC245A000UL
@@ -150,27 +150,36 @@ private:
         Iron::Setting pidSettings[PID_SETTINGS_COUNT] = {
             {"Kp", 0.0f, 20.0f, 12.0f, 0.1f, 1, ""},
             {"Ki", 0.0f, 20.0f, 10.0f, 0.1f, 1, ""},
-            {"Kd", 0.0f, 20.0f, 0.5f, 0.1f, 1, ""},
+            {"Kd", 0.0f, 20.0f, 1.0f, 0.1f, 1, ""},
             {"PMode", 0, 2, 0, 1, 0, "pmode"},
             {"DMode", 0, 1, 1, 1, 0, "dmode"},
             {"IMode", 0, 2, 1, 1, 0, "imode"},
         };
 
         Iron::Setting opAmpSettings[OPAMP_SETTINGS_COUNT] = {
-            {"Vref", 0.0f, 3.3f, 3.285, 0.001f, 3, "V"},
+            {"Vref", 0.0f, 3.3f, 3.3f, 0.001f, 3, "V"},
             {"Gain", 100.0f, 300.0f, 214.0f, 0.1f, 1, ""},
-            {"ZeroV", 0.0f, 2.0f, 0.001f, 0.001f, 3, "V"},
+            {"ZeroV", 0.0f, 2.0f, 0.000f, 0.001f, 3, "V"},
         };
 
         Iron::CalPoint calPoints[TIP_COUNT][CAL_NPOINTS] = {
             {
-                {1.675f, 100.0f},
-                {3.100f, 150.0f},
-                {4.250f, 200.0f},
-                {5.678f, 250.0f},
-                {7.155f, 300.0f},
-                {8.535f, 350.0f},
-                {9.925f, 400.0f},
+                {1.790f, 100.0f},
+                {2.823f, 150.0f},
+                {3.824f, 200.0f},
+                {5.159f, 250.0f},
+                {6.618f, 300.0f},
+                {8.029f, 350.0f},
+                {9.474f, 400.0f},
+            },
+            {
+                {1.600f, 100.0f},
+                {2.700f, 150.0f},
+                {3.613f, 200.0f},
+                {4.966f, 250.0f},
+                {6.458f, 300.0f},
+                {8.010f, 350.0f},
+                {9.682f, 400.0f},
             },
             {
                 {1.682f, 100.0f},
@@ -180,15 +189,6 @@ private:
                 {6.923f, 300.0f},
                 {8.242f, 350.0f},
                 {9.715f, 400.0f},
-            },
-            {
-                {1.400f, 100.0f},
-                {1.700f, 150.0f},
-                {2.600f, 200.0f},
-                {3.600f, 250.0f},
-                {4.800f, 300.0f},
-                {6.100f, 350.0f},
-                {7.700f, 400.0f},
             },
             {
                 {1.400f, 100.0f},
@@ -315,7 +315,6 @@ public:
     void initCal();
     void run();
 
-    void toggle();
     void sleep();
     void wake();
     void off();
@@ -326,6 +325,7 @@ public:
 
     void setOutputRange(float min, float max);
 
+    bool isStatus(Status status);
     Status getStatus();
     void setStatus(Status status);
 

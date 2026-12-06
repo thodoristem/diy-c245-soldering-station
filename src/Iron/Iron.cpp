@@ -41,57 +41,19 @@ float Iron::readVoltage(uint8_t pin, int samples, int settleTimeUs, float vRef)
     return (float)(total / samples) * vRef / ADC_MAX;
 }
 
-void Iron::readTemp()
-{
-    if (!this->tempMeasureActive)
-    {
-        this->tempMeasureActive = true;
-        this->tempMeasureStart = millis();
-        return;
-    }
-
-    if (millis() - this->tempMeasureStart >= TEMP_MEASURE_SAMPLES_TIME_MS)
-    {
-        this->heaterOutputOff();
-
-        float volts = Iron::readVoltage(
-            this->heaterTempPin,
-            TEMP_MEASURE_SAMPLES,
-            TEMP_MEASURE_SETTLE_TIME_US,
-            this->vRef);
-
-        this->heaterOutputUpdate();
-
-        this->heaterTempMV = (volts - this->opAmpZeroOutputV) * 1000.0f / this->opAmpGain;
-
-        this->heaterTemp = this->coeffs[0] * pow(this->heaterTempMV, 3);
-        this->heaterTemp += this->coeffs[1] * pow(this->heaterTempMV, 2);
-        this->heaterTemp += this->coeffs[2] * this->heaterTempMV;
-        this->heaterTemp += this->coeffs[3];
-
-        this->tempMeasureActive = false;
-    }
-}
-
 void Iron::runPID()
 {
-    if (this->status != STATUS_FAULT && this->status != STATUS_OFF)
-    {
-        if (this->pid->Compute())
-        {
-            this->heaterOutputUpdate();
-        }
-
-        if (this->getHeaterTemp() > this->getTargetTemp() + 5)
-        {
-            this->pid->Reset();
-        }
-    }
-    else
+    if (this->isStatus(Status::STATUS_FAULT) || this->isStatus(Status::STATUS_OFF) || this->getHeaterTemp() > this->getTargetTemp() + 1)
     {
         this->pid->Reset();
         this->heaterOutput = 0;
         this->heaterOutputOff();
+        return;
+    }
+
+    if (this->pid->Compute())
+    {
+        this->heaterOutputUpdate();
     }
 }
 
@@ -99,7 +61,7 @@ void Iron::heaterCheck()
 {
     if (this->getHeaterTemp() > this->maxTemp + 100)
     {
-        this->status = STATUS_FAULT;
+        this->setStatus(Status::STATUS_FAULT);
         this->playTone(SoundEvent::SOUND_ERROR);
         return;
     }
@@ -189,6 +151,7 @@ void Iron::init(bool loadSavedSettings)
     this->applySettings();
     this->readTemp();
     this->off();
+
     this->playTone(SoundEvent::SOUND_INIT);
 }
 
@@ -202,9 +165,10 @@ void Iron::initCal()
 void Iron::run()
 {
     this->readTemp();
+    this->runPID();
+
     this->heaterCheck();
     this->offTimerCheck();
-    this->runPID();
 }
 
 void Iron::heaterOutputUpdate()
@@ -228,24 +192,6 @@ void Iron::heaterOutputOff()
     else
     {
         analogWrite(this->heaterOutputPin, 0);
-    }
-}
-
-void Iron::toggle()
-{
-    switch (this->getStatus())
-    {
-    case STATUS_OFF:
-    case STATUS_FAULT:
-        this->sleep();
-        break;
-    case STATUS_SLEEP:
-    case STATUS_HEATING:
-        this->off();
-        break;
-    default:
-        this->on();
-        break;
     }
 }
 
@@ -304,7 +250,7 @@ void Iron::wake()
         return;
     }
 
-    if (this->status == Status::STATUS_SLEEP || this->status == Status::STATUS_OFF)
+    if (this->isStatus(Status::STATUS_SLEEP) || this->isStatus(Status::STATUS_OFF))
     {
         this->on();
     }
@@ -404,6 +350,11 @@ void Iron::playTone(SoundEvent event)
     }
 }
 
+bool Iron::isStatus(Status status)
+{
+    return this->status == status;
+}
+
 Iron::Status Iron::getStatus()
 {
     return this->status;
@@ -417,6 +368,39 @@ void Iron::setStatus(Status status)
 // #####################################################################################################################
 // ## TIP TEMPERATURE ##################################################################################################
 // #####################################################################################################################
+
+void Iron::readTemp()
+{
+    if (!this->tempMeasureActive)
+    {
+        this->tempMeasureActive = true;
+        this->tempMeasureStart = millis();
+        return;
+    }
+
+    if (millis() - this->tempMeasureStart >= TEMP_MEASURE_TIME_MS)
+    {
+        this->heaterOutputOff();
+
+        float volts = Iron::readVoltage(
+            this->heaterTempPin,
+            TEMP_MEASURE_SAMPLES,
+            TEMP_MEASURE_SETTLE_TIME_US,
+            this->vRef);
+
+        this->heaterOutputUpdate();
+
+        this->heaterTempMV = (volts - this->opAmpZeroOutputV) * 1000.0f / this->opAmpGain;
+
+        this->heaterTemp = 0.0f;
+        for (uint8_t i = 0; i < CAL_NCOEFFS; i++)
+        {
+            this->heaterTemp += this->coeffs[i] * pow(this->heaterTempMV, CAL_ORDER - i);
+        }
+
+        this->tempMeasureActive = false;
+    }
+}
 
 float Iron::getTargetTempPreset(uint8_t preset)
 {

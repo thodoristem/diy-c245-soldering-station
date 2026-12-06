@@ -50,6 +50,20 @@ private:
     uint8_t minOptionCount = 0;
     uint8_t maxOptionCount = 0;
 
+    void selectView(View view);
+    void decOptionOffset();
+    void incOptionOffset(uint8_t limit);
+
+    void showIntroMsg();
+    void showMsg(String msg);
+    void showDashboard();
+    void showSettingsMenu();
+    void showGeneralSettingsPage();
+    void showCalPointsSettingsPage();
+    void showPIDSettingsPage();
+    void showOpAmpSettingsPage();
+    void showExitSettingsPage();
+
     void prevSelection();
     void nextSelection();
 
@@ -68,21 +82,6 @@ public:
     void onPrev();
     void onNext();
     void onPress();
-    void onLongPress();
-
-    void selectView(View view);
-    void decOptionOffset();
-    void incOptionOffset(uint8_t limit);
-
-    void showIntroMsg();
-    void showMsg(String msg);
-    void showDashboard();
-    void showSettingsMenu();
-    void showGeneralSettingsPage();
-    void showCalPointsSettingsPage();
-    void showPIDSettingsPage();
-    void showOpAmpSettingsPage();
-    void showExitSettingsPage();
 };
 
 #endif
