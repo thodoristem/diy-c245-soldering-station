@@ -8,15 +8,15 @@
 #define HEATER_TEMP_PIN PB1
 #define BEEPER_PIN PA1
 
-#define ENC_BUTTON_PIN PA0
 #define ENC_A_PIN PA3
 #define ENC_B_PIN PA2
+#define ENC_BUTTON_PIN PA0
 #define ENC_BTN_DEBOUNCE_MS 0
 #define ENC_BTN_CLICK_MS 0
 #define ENC_BTN_PRESS_MS 0
 
-#define SLEEP_SENSE_PIN PB15
-// #define SLEEP_SENSE_PIN PB13
+// #define SLEEP_SENSE_PIN PB15
+#define SLEEP_SENSE_PIN PB13
 #define SLEEP_DEBOUNCE_MS 50
 #define SLEEP_PRESS_MS 1
 
@@ -62,7 +62,7 @@ void onWakeSense()
 
 void setup()
 {
-    encoderButton.setup(ENC_BUTTON_PIN, PinMode::INPUT_PULLUP, true);
+    encoderButton.setup(ENC_BUTTON_PIN, PinMode::INPUT, true);
     encoderButton.setDebounceMs(ENC_BTN_DEBOUNCE_MS);
     encoderButton.setPressMs(ENC_BTN_PRESS_MS);
     encoderButton.setClickMs(ENC_BTN_CLICK_MS);

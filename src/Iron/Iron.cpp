@@ -111,8 +111,8 @@ bool Iron::calculateCoeffs()
 
     for (int i = 0; i < CAL_NPOINTS; i++)
     {
-        mv[i] = this->configuration.calPoints[this->tip][i].mV;
-        t[i] = this->configuration.calPoints[this->tip][i].tempC;
+        mv[i] = this->selectedTip.calPoints[i].mV;
+        t[i] = this->selectedTip.calPoints[i].tempC;
     }
 
     if (fitCurve(CAL_ORDER, CAL_NPOINTS, mv, t, CAL_NCOEFFS, this->coeffs) != 0)
@@ -157,8 +157,8 @@ void Iron::init(bool loadSavedSettings)
 
 void Iron::initCal()
 {
-    this->minTemp = this->configuration.calPoints[this->tip][0].tempC - 50;
-    this->maxTemp = this->configuration.calPoints[this->tip][CAL_NPOINTS - 1].tempC + 50;
+    this->minTemp = this->selectedTip.calPoints[0].tempC - 50;
+    this->maxTemp = this->selectedTip.calPoints[CAL_NPOINTS - 1].tempC + 50;
     this->setSleepActive(false);
 }
 
@@ -234,10 +234,10 @@ void Iron::sleep()
         return;
     }
 
-    if (this->getStatus() != Iron::Status::STATUS_SLEEP)
+    if (!this->isStatus(Status::STATUS_SLEEP))
     {
         this->setTargetTemp(this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::SLEEP_TEMP_SET).value);
-        this->setStatus(Iron::Status::STATUS_SLEEP);
+        this->setStatus(Status::STATUS_SLEEP);
         this->playTone(SoundEvent::SOUND_HEATER_OFF);
         this->calculateOffTimer();
     }
@@ -250,7 +250,7 @@ void Iron::wake()
         return;
     }
 
-    if (this->isStatus(Status::STATUS_SLEEP) || this->isStatus(Status::STATUS_OFF))
+    if (this->isStatus(Status::STATUS_SLEEP))
     {
         this->on();
     }
@@ -272,14 +272,14 @@ void Iron::on()
     this->offTimerActive = false;
 }
 
-void Iron::setTip(uint8_t tip)
+void Iron::setSelectedTip(uint8_t tipIndex)
 {
-    this->tip = tip;
+    this->selectedTip = this->getConfig().tips[tipIndex];
 }
 
-uint8_t Iron::getTip()
+Iron::Tip Iron::getSelectedTip()
 {
-    return this->tip;
+    return this->selectedTip;
 }
 
 void Iron::setOutputRange(float minPct, float maxPct)
@@ -515,9 +515,19 @@ void Iron::decTargetTemp(float step)
     this->playTone(SoundEvent::SOUND_TEMP_CHANGE);
 }
 
+bool Iron::isCold()
+{
+    return this->getHeaterTemp() < this->getCalPoint(0).tempC + 2;
+}
+
 float Iron::getHeaterTemp()
 {
     return this->heaterTemp;
+}
+
+float Iron::getHeaterTempMV()
+{
+    return this->heaterTempMV;
 }
 
 float Iron::getHeaterTempPct()
@@ -525,9 +535,22 @@ float Iron::getHeaterTempPct()
     return this->heaterTemp / this->maxTemp * 100.0f;
 }
 
-float Iron::getHeaterTempMV()
+char *Iron::getHeaterTempText()
 {
-    return this->heaterTempMV;
+    static char temp[3];
+    if (this->isStatus(Status::STATUS_FAULT))
+    {
+        sprintf(temp, "---");
+    }
+    else if (this->isCold())
+    {
+        sprintf(temp, "***");
+    }
+    else
+    {
+        sprintf(temp, "%03d", (int)this->getHeaterTemp());
+    }
+    return temp;
 }
 
 void Iron::setWakeTemp(float temp)
@@ -555,11 +578,11 @@ float Iron::getHeaterOutputPct()
 
 void Iron::applySettings()
 {
-    this->tip = (uint8_t)this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::TIP_SET).value;
+    this->selectedTip = this->getConfig().tips[(uint8_t)this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::TIP_SET).value];
     this->vRef = this->getSetting(SettingType::OPAMP_SETTINGS, OpAmpSettings::VREF_SET).value;
     this->opAmpGain = this->getSetting(SettingType::OPAMP_SETTINGS, OpAmpSettings::OPAMP_GAIN_SET).value;
     this->opAmpZeroOutputV = this->getSetting(SettingType::OPAMP_SETTINGS, OpAmpSettings::OPAMP_ZERO_OUTPUT_V_SET).value;
-    this->minTemp = this->getCalPoint(0).tempC;
+    this->minTemp = this->getCalPoint(2).tempC;
     this->maxTemp = this->getCalPoint(CAL_NPOINTS - 1).tempC;
     this->setOutputRange(0.0f, this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::MAX_OUTPUT_PCT_SET).value);
     this->setTargetTemp(this->getSetting(SettingType::GENERAL_SETTINGS, GeneralSettings::INITIAL_TEMP_SET).value);
@@ -602,7 +625,7 @@ bool Iron::saveSettings()
             case SettingType::CAL_SETTINGS:
                 for (uint8_t tipIndex = 0; tipIndex < TIP_COUNT; tipIndex++)
                 {
-                    this->storedData.data[typeIndex + tipIndex][settingIndex] = (float)this->configuration.calPoints[tipIndex][settingIndex].mV;
+                    this->storedData.data[typeIndex + tipIndex][settingIndex] = (float)this->configuration.tips[tipIndex].calPoints[settingIndex].mV;
                 }
                 break;
             }
@@ -654,7 +677,7 @@ void Iron::loadSettings()
             case SettingType::CAL_SETTINGS:
                 for (uint8_t tipIndex = 0; tipIndex < TIP_COUNT; tipIndex++)
                 {
-                    this->configuration.calPoints[tipIndex][settingIndex].mV = this->storedData.data[typeIndex + tipIndex][settingIndex];
+                    this->configuration.tips[tipIndex].calPoints[settingIndex].mV = this->storedData.data[typeIndex + tipIndex][settingIndex];
                 }
                 break;
             }
@@ -742,13 +765,13 @@ void Iron::decSetting(Iron::SettingType type, uint8_t key)
 
 Iron::CalPoint Iron::getCalPoint(uint8_t index)
 {
-    return this->configuration.calPoints[this->tip][index];
+    return this->selectedTip.calPoints[index];
 }
 
 void Iron::setCalPointMv(uint8_t index, float mV)
 {
     this->configuration.changed = true;
-    this->configuration.calPoints[this->tip][index].mV = mV;
+    this->selectedTip.calPoints[index].mV = mV;
 }
 
 Iron::Configuration Iron::getConfig()

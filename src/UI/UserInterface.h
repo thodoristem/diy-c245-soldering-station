@@ -8,7 +8,7 @@
 #define FIRMWARE_VERSION "NOT DEFINED"
 #endif
 
-#define LCD_INTERVAL_MS 150
+#define LCD_INTERVAL_MS 80
 
 class UserInterface
 {

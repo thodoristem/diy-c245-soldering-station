@@ -10,8 +10,8 @@ void UserInterface::init()
 {
     this->lcd->begin();
     this->lcd->clear();
-    this->selectView(View::DASHBOARD);
 
+    this->selectView(View::DASHBOARD);
     this->showIntroMsg();
 }
 
@@ -69,6 +69,7 @@ void UserInterface::onPrev()
                 break;
             case 2:
                 this->iron->decSetting(Iron::SettingType::GENERAL_SETTINGS, Iron::GeneralSettings::TIP_SET);
+                this->iron->applySettings();
                 break;
             default:
                 break;
@@ -111,6 +112,7 @@ void UserInterface::onNext()
                 break;
             case 2:
                 this->iron->incSetting(Iron::SettingType::GENERAL_SETTINGS, Iron::GeneralSettings::TIP_SET);
+                this->iron->applySettings();
                 break;
             default:
                 break;
@@ -326,7 +328,7 @@ void UserInterface::showIntroMsg()
 
     this->lcd->drawRFrame(0, 0, this->lcd->getWidth(), this->lcd->getHeight(), 8);
 
-    this->label = String("DIY C245/T12");
+    this->label = String("DIY C245");
     this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, yOffset, this->label.c_str());
     this->label = String("SOLDERING STATION");
     this->lcd->drawStr(this->lcd->getWidth() / 2 - this->lcd->getStrWidth(this->label.c_str()) / 2, 13 + yOffset, this->label.c_str());
@@ -359,7 +361,6 @@ void UserInterface::showDashboard()
 {
     if (this->viewInit)
     {
-        // this->selectedLevel = SelectLevel::OPTION_EDIT;
         this->maxOptionCount = 5;
         this->selectedOption = 1;
         this->prevSelectedOption = 0;
@@ -430,33 +431,20 @@ void UserInterface::showDashboard()
         12, 1, this->selectedOption == 1);
 
     // Tip select
-    static char ironTip[7];
-    sprintf(
-        ironTip,
-        "TIP-%d",
-        (int)(this->iron->getSetting(Iron::SettingType::GENERAL_SETTINGS, Iron::GeneralSettings::TIP_SET).value + 1));
     this->drawOption(
-        String(ironTip),
+        "T-" + String(this->iron->getSelectedTip().label),
         u8g2_font_spleen6x12_mf,
         12, this->lcd->getHeight() / 2 + 6,
         12, 1, this->selectedOption == 2);
 
     // Current Iron Temp
-    static char ironTemp[4];
-    if (this->iron->getStatus() == Iron::Status::STATUS_FAULT)
-    {
-        sprintf(ironTemp, "---");
-    }
-    else
-    {
-        sprintf(ironTemp, "%03d", (int)this->iron->getHeaterTemp());
-    }
+    String ironTemp = String(this->iron->getHeaterTempText());
     this->lcd->setFont(u8g2_font_spleen16x32_mn);
     this->lcd->setFontPosCenter();
     this->lcd->drawUTF8(
-        this->lcd->getWidth() - this->lcd->getUTF8Width(ironTemp) - 26,
+        this->lcd->getWidth() - this->lcd->getUTF8Width(ironTemp.c_str()) - 26,
         this->lcd->getHeight() / 2,
-        ironTemp);
+        ironTemp.c_str());
     this->lcd->setFont(u8g2_font_spleen6x12_mf);
     this->lcd->setFontPosTop();
     this->lcd->drawUTF8(
@@ -567,12 +555,12 @@ void UserInterface::showCalPointsSettingsPage()
         this->viewInit = false;
     }
 
-    if (this->iron->getStatus() == Iron::Status::STATUS_FAULT && this->selectedLevel == OPTION_EDIT)
+    if (this->iron->isStatus(Iron::Status::STATUS_FAULT) && this->selectedLevel == OPTION_EDIT)
     {
         this->selectedLevel = OPTION_SELECT;
     }
 
-    this->drawTitle("TIP-" + String(this->iron->getTip() + 1) + " CALIB.");
+    this->drawTitle("TIP-" + String(this->iron->getSelectedTip().label) + " CALIB.");
     bool selected = false;
     uint8_t index = 0;
     int xOffset = 2;
@@ -754,7 +742,7 @@ void UserInterface::drawSelectList(Iron::SettingType settingType, uint8_t maxOpt
 
         if (strcmp(unit.c_str(), "tip") == 0)
         {
-            this->label += "TIP-" + String((int)(value + 1));
+            this->label += "T-" + String(this->iron->getConfig().tips[(uint8_t)(value)].label);
         }
         else if (strcmp(unit.c_str(), "bool") == 0)
         {

@@ -16,7 +16,7 @@
 #define TEMP_MEASURES_PER_SECOND 60
 #define TEMP_MEASURE_TIME_MS 1000 / TEMP_MEASURES_PER_SECOND
 #define TEMP_MEASURE_SAMPLES 30
-#define TEMP_MEASURE_SETTLE_TIME_US 600
+#define TEMP_MEASURE_SETTLE_TIME_US 500
 
 #define PID_SAMPLES_TIME_US TEMP_MEASURE_TIME_MS * 1000UL
 
@@ -27,13 +27,13 @@
 #define PID_SETTINGS_COUNT 6
 #define OPAMP_SETTINGS_COUNT 3
 
-#define TIP_COUNT 10
+#define TIP_COUNT 13
 
-#define CAL_NPOINTS 7
+#define CAL_NPOINTS 8
 #define CAL_ORDER 5
 #define CAL_NCOEFFS CAL_ORDER + 1
 
-#define EEPROM_MAGIC 0xC245A000UL
+#define EEPROM_MAGIC 0xC2450000UL
 #define EEPROM_DATA_TYPE_COUNT 6
 #define EEPROM_DATA_SETTINGS_COUNT 10
 
@@ -112,6 +112,12 @@ private:
         float tempC;
     };
 
+    struct Tip
+    {
+        char label[20];
+        CalPoint calPoints[CAL_NPOINTS];
+    };
+
     struct Setting
     {
         char label[20];
@@ -150,7 +156,7 @@ private:
         Iron::Setting pidSettings[PID_SETTINGS_COUNT] = {
             {"Kp", 0.0f, 20.0f, 12.0f, 0.1f, 1, ""},
             {"Ki", 0.0f, 20.0f, 10.0f, 0.1f, 1, ""},
-            {"Kd", 0.0f, 20.0f, 1.0f, 0.1f, 1, ""},
+            {"Kd", 0.0f, 20.0f, 0.5f, 0.1f, 1, ""},
             {"PMode", 0, 2, 0, 1, 0, "pmode"},
             {"DMode", 0, 1, 1, 1, 0, "dmode"},
             {"IMode", 0, 2, 1, 1, 0, "imode"},
@@ -158,101 +164,141 @@ private:
 
         Iron::Setting opAmpSettings[OPAMP_SETTINGS_COUNT] = {
             {"Vref", 0.0f, 3.3f, 3.3f, 0.001f, 3, "V"},
-            {"Gain", 100.0f, 300.0f, 214.0f, 0.1f, 1, ""},
+            {"Gain", 100.0f, 300.0f, 200.0f, 0.1f, 1, ""},
             {"ZeroV", 0.0f, 2.0f, 0.000f, 0.001f, 3, "V"},
         };
 
-        Iron::CalPoint calPoints[TIP_COUNT][CAL_NPOINTS] = {
-            {
-                {1.790f, 100.0f},
-                {2.823f, 150.0f},
-                {3.824f, 200.0f},
-                {5.159f, 250.0f},
-                {6.618f, 300.0f},
-                {8.029f, 350.0f},
-                {9.474f, 400.0f},
-            },
-            {
-                {1.600f, 100.0f},
-                {2.700f, 150.0f},
-                {3.613f, 200.0f},
-                {4.966f, 250.0f},
-                {6.458f, 300.0f},
-                {8.010f, 350.0f},
-                {9.682f, 400.0f},
-            },
-            {
-                {1.682f, 100.0f},
-                {2.994f, 150.0f},
-                {4.093f, 200.0f},
-                {5.562f, 250.0f},
-                {6.923f, 300.0f},
-                {8.242f, 350.0f},
-                {9.715f, 400.0f},
-            },
-            {
-                {1.400f, 100.0f},
-                {1.700f, 150.0f},
-                {2.600f, 200.0f},
-                {3.600f, 250.0f},
-                {4.800f, 300.0f},
-                {6.100f, 350.0f},
-                {7.700f, 400.0f},
-            },
-            {
-                {1.400f, 100.0f},
-                {1.700f, 150.0f},
-                {2.600f, 200.0f},
-                {3.600f, 250.0f},
-                {4.800f, 300.0f},
-                {6.100f, 350.0f},
-                {7.700f, 400.0f},
-            },
-            {
-                {1.400f, 100.0f},
-                {1.700f, 150.0f},
-                {2.600f, 200.0f},
-                {3.600f, 250.0f},
-                {4.800f, 300.0f},
-                {6.100f, 350.0f},
-                {7.700f, 400.0f},
-            },
-            {
-                {1.400f, 100.0f},
-                {1.700f, 150.0f},
-                {2.600f, 200.0f},
-                {3.600f, 250.0f},
-                {4.800f, 300.0f},
-                {6.100f, 350.0f},
-                {7.700f, 400.0f},
-            },
-            {
-                {1.400f, 100.0f},
-                {1.700f, 150.0f},
-                {2.600f, 200.0f},
-                {3.600f, 250.0f},
-                {4.800f, 300.0f},
-                {6.100f, 350.0f},
-                {7.700f, 400.0f},
-            },
-            {
-                {1.400f, 100.0f},
-                {1.700f, 150.0f},
-                {2.600f, 200.0f},
-                {3.600f, 250.0f},
-                {4.800f, 300.0f},
-                {6.100f, 350.0f},
-                {7.700f, 400.0f},
-            },
-            {
-                {1.400f, 100.0f},
-                {1.700f, 150.0f},
-                {2.600f, 200.0f},
-                {3.600f, 250.0f},
-                {4.800f, 300.0f},
-                {6.100f, 350.0f},
-                {7.700f, 400.0f},
-            },
+        Iron::Tip tips[TIP_COUNT] = {
+            {"IS", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"K", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"SK", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"I", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"741", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"903", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"907", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"908", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"911", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"939", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"944", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"945", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
+            {"966", {
+                        {0.030f, 50.0f},
+                        {1.454f, 100.0f},
+                        {2.824f, 150.0f},
+                        {3.900f, 200.0f},
+                        {5.298f, 250.0f},
+                        {6.748f, 300.0f},
+                        {8.126f, 350.0f},
+                        {9.614f, 400.0f},
+                    }},
         };
     };
 
@@ -262,7 +308,7 @@ private:
     float opAmpGain = 200.0f;
     float opAmpZeroOutputV = 0.0f;
 
-    uint8_t tip = 0;
+    Tip selectedTip;
 
     bool invertedOutput = true;
     float heaterOutput = 0.0f;
@@ -270,13 +316,16 @@ private:
     float maxOutput;
 
     float targetTemp = 0.0f;
-    float wakeTemp = 0.0f;
+
     bool sleedActive = true;
+    float wakeTemp = 0.0f;
+
     bool offTimerActive = false;
     unsigned long offTimerMs = 0;
 
     bool tempMeasureActive = false;
     unsigned long tempMeasureStart = 0;
+
     float heaterTemp = 0.0f;
     float heaterTempMV = 0.0f;
     float minTemp;
@@ -320,8 +369,8 @@ public:
     void off();
     void on();
 
-    void setTip(uint8_t tip);
-    uint8_t getTip();
+    void setSelectedTip(uint8_t tipIndex);
+    Tip getSelectedTip();
 
     void setOutputRange(float min, float max);
 
@@ -339,9 +388,11 @@ public:
     float getHeaterOutput();
     float getHeaterOutputPct();
 
+    bool isCold();
     float getHeaterTemp();
     float getHeaterTempMV();
     float getHeaterTempPct();
+    char *getHeaterTempText();
 
     float getTargetTempPreset(uint8_t preset);
     float getTargetTemp();
@@ -358,10 +409,10 @@ public:
     bool saveSettings();
     void loadSettings();
     void resetSettings();
-    Setting getSetting(Iron::SettingType type, uint8_t key);
-    void setSetting(Iron::SettingType type, uint8_t key, float value);
-    void incSetting(Iron::SettingType type, uint8_t key);
-    void decSetting(Iron::SettingType type, uint8_t key);
+    Setting getSetting(SettingType type, uint8_t key);
+    void setSetting(SettingType type, uint8_t key, float value);
+    void incSetting(SettingType type, uint8_t key);
+    void decSetting(SettingType type, uint8_t key);
     CalPoint getCalPoint(uint8_t index);
     void setCalPointMv(uint8_t index, float mv);
     Configuration getConfig();
